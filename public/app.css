@@ -1358,3 +1358,22 @@ tr.comm-det td{background:var(--sky)}
 .lstand-card{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;background:var(--surface)}
 .lstand-card h3{margin:0 0 6px}.lstand-card p{margin:0;color:var(--muted)}
 @media (max-width:860px){.lstand-grid{grid-template-columns:1fr}}
+
+/* Medical certificate duration chart (lesson I.A) */
+.medtl{margin:16px 0;padding:14px 14px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.medtl figcaption{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.medtl figcaption span{font-size:13.5px;color:var(--muted)}
+.mt-group{padding:6px 0;border-top:1px solid var(--line)}.mt-group:first-of-type{border-top:0}
+.mt-name{font-weight:700;font-size:14.5px;margin-bottom:4px}
+.mt-row,.mt-axis{display:flex;align-items:center;gap:8px;margin:3px 0}
+.mt-end{flex:0 0 40px;font-size:12.5px;font-weight:700;text-align:right}
+.mt-age{flex:0 0 78px;font-size:12.5px;color:var(--muted);line-height:1.2}
+.mt-bar{position:relative;flex:1;height:24px;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--line) calc(20% - 1px) 20%);border-radius:4px}
+.mt-seg{position:absolute;top:0;bottom:0;border-radius:4px;display:flex;align-items:center;overflow:hidden;box-shadow:inset -2px 0 0 var(--surface)}
+.mt-seg span{font-size:11.5px;font-weight:700;color:#fff;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-seg.c1,.mt-key .c1{background:#1373BE}.mt-seg.c2,.mt-key .c2{background:#2D7A4C}.mt-seg.c3,.mt-key .c3{background:#C9731A}
+.mt-seg.bm,.mt-key .bm{background:#9A2B76}.mt-seg.bm2{background:#B85A98}
+.mt-ticks{position:relative;flex:1;height:16px;font-size:11.5px;color:var(--muted)}
+.mt-ticks span{position:absolute;transform:translateX(-50%)}.mt-ticks span:first-child{transform:none}.mt-ticks span:last-child{transform:translateX(-100%)}
+.mt-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px}.mt-key span{display:flex;align-items:center;gap:6px}
+.mt-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.mt-note{font-size:13.5px;margin:10px 0 0}
