@@ -133,7 +133,7 @@ function navItems() {
 }
 function buildChrome() {
   const nav = $('nav');
-  const STAFF = ['questions', 'students', 'codes', 'bank', 'sharekit', 'mygroups', 'instructors', 'beta', 'feedback', 'purchases', 'outcomes', 'reviews'];
+  const STAFF = ['questions', 'students', 'codes', 'bank', 'sharekit', 'mygroups', 'instructors', 'beta', 'feedback', 'purchases', 'outcomes', 'reviews', 'endorse'];
   const items = navItems(), staff = items.filter(([v]) => STAFF.includes(v));
   nav.innerHTML = items.map(([v, l, sh]) => `<button type="button" data-nav="${v}" class="${STAFF.includes(v) ? 'nav-staff' : ''}">${sh ? `<span class="lg">${l}</span><span class="sh">${sh}</span>` : l}</button>`).join('')
     + (staff.length ? `<span class="nav-more-wrap"><button type="button" class="nav-more" id="nav-more" aria-haspopup="true" aria-expanded="false">Manage${ME.questions && (ME.questions.open || ME.questions.visitors) ? ` <span class="badge">${(ME.questions.open || 0) + (ME.questions.visitors || 0)}</span>` : ''} ▾</button>
