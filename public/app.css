@@ -1382,3 +1382,4 @@ tr.comm-det td{background:var(--sky)}
 .sig-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:1px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
 .en-plan{list-style:none;padding:0;margin:10px 0}.en-plan li{display:flex;gap:8px;align-items:baseline;margin:6px 0;font-size:15px}
 .en-form{margin-top:10px}.en-form .check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14.5px}
+.en-more{margin-top:12px}.en-more summary{cursor:pointer;font-weight:600}

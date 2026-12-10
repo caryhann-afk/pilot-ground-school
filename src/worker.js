@@ -1317,7 +1317,8 @@ async function api(req, env, url) {
     const allReview = (await env.DB.prepare('SELECT code, created_at FROM review_codes WHERE user_id=? ORDER BY created_at DESC LIMIT 200').bind(s.id).all()).results;
     const openCode = await env.DB.prepare('SELECT code, expires_at, access_days FROM reactivation_codes WHERE user_id=? AND used_at IS NULL AND revoked=0 AND expires_at>? ORDER BY created_at DESC LIMIT 1').bind(s.id, now()).first();
     return json({ student: { id: s.id, name: s.name, email: s.email, active: s.active, created_at: s.created_at, last_seen: s.last_seen, beta: !!s.beta_link_id, practice: !!(user.practice_owner && s.practice_owner === user.practice_owner), faaResult: s.faa_result || null, faaResultAt: s.faa_result_at || null }, progress: pr, tasks: TASKS, weak, now: now(),
-      access: { ...acc2, reviewHistory: allReview, openReactivationCode: openCode || null } });
+      access: { ...acc2, reviewHistory: allReview, openReactivationCode: openCode || null },
+      endorsements: (await env.DB.prepare('SELECT end_no,kind,student_name,issued_at,revoked_at FROM endorsements WHERE user_id=? ORDER BY issued_at DESC').bind(s.id).all()).results });
   }
   /* training records (src/record.js), kept like a part 141 school's under 14 CFR 141.101 */
   if ((mm = p.match(/^\/students\/(\d+)\/record(\.pdf)?$/)) && m === 'GET') {
@@ -2032,7 +2033,8 @@ async function studentDetail(env, s, extra = {}) {
   const allReview = (await env.DB.prepare('SELECT code, created_at FROM review_codes WHERE user_id=? ORDER BY created_at DESC LIMIT 200').bind(s.id).all()).results;
   const openCode = await env.DB.prepare('SELECT code, expires_at, access_days FROM reactivation_codes WHERE user_id=? AND used_at IS NULL AND revoked=0 AND expires_at>? ORDER BY created_at DESC LIMIT 1').bind(s.id, now()).first();
   return { student: { id: s.id, name: s.name, email: s.email, active: s.active, created_at: s.created_at, last_seen: s.last_seen, beta: !!s.beta_link_id, faaResult: s.faa_result || null, faaResultAt: s.faa_result_at || null, ...extra }, progress: pr, tasks: TASKS, weak, now: now(),
-    access: { ...acc2, reviewHistory: allReview, openReactivationCode: openCode || null } };
+    access: { ...acc2, reviewHistory: allReview, openReactivationCode: openCode || null },
+    endorsements: (await env.DB.prepare('SELECT end_no,kind,student_name,issued_at,revoked_at FROM endorsements WHERE user_id=? ORDER BY issued_at DESC').bind(s.id).all()).results };
 }
 
 /* ---------------- account flows ---------------- */

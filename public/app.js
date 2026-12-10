@@ -3209,7 +3209,9 @@ async function loadEndorseCard() {
   const body = it.state === 'issued' ? `<p class="muted">Issued ${fmtDate(it.issuedAt)} · No. ${esc(it.endNo)}. Print it and bring it to the testing center${k === 'retest' ? ' with your failed test report' : ''}, with a government-issued photo ID.</p>${plan}${endButtons(it.endNo)}`
     : it.state === 'ready' ? `<p>You have done everything needed. Confirm your name and your endorsement is issued and signed by your instructor, one page you can print.</p>${plan}${claimForm}`
     : `<p class="muted">${esc(it.why)}</p>${plan}${k === 'retest' && it.state === 'locked' && !(it.plan || []).length ? '<button class="btn" type="button" id="en-codes">Enter my test report codes</button>' : ''}`;
-  box.innerHTML = `<section class="review-card en-card${it.state === 'issued' ? ' passed' : ''}"><div style="flex:1"><div class="eyebrow">FAA knowledge test</div><h3>${title}</h3>${body}
+  const others = (d.list || []).filter(e => e.end_no !== it.endNo);
+  const more = others.length ? `<details class="en-more"><summary>Your other endorsements (${others.length})</summary>${others.map(e => `<div class="en-row"><p style="margin:8px 0 6px"><b>${e.kind === 'retest' ? 'Retest' : 'Knowledge test'}</b> · ${fmtDate(e.issued_at)} · No. ${esc(e.end_no)}${e.revoked_at ? ' · <span class="chip bad">Revoked</span>' : ''}</p>${endButtons(e.end_no)}</div>`).join('')}</details>` : '';
+  box.innerHTML = `<section class="review-card en-card${it.state === 'issued' ? ' passed' : ''}"><div style="flex:1"><div class="eyebrow">FAA knowledge test</div><h3>${title}</h3>${body}${more}
     ${d.practice ? '<p class="muted" style="font-size:13px">Practice student: you get a SAMPLE endorsement with a made-up instructor.</p>' : ''}</div></section>`;
   bindCertButtons(box);
   if ($('en-codes')) $('en-codes').onclick = () => go('review');
@@ -3274,6 +3276,14 @@ async function vEndorse() {
 }
 
 
+// Endorsements a student has been issued, on the student's page (instructors and test-mode profiles).
+function endorsePanel(d) {
+  const list = d.endorsements || [];
+  app.insertAdjacentHTML('beforeend', `<section class="panel" style="margin-top:18px"><h2>Endorsements</h2>${list.length ? list.map(e => `<div class="en-row" style="margin:10px 0"><p style="margin:0 0 6px"><b>${e.kind === 'retest' ? 'Retest endorsement' : 'Knowledge test endorsement'}</b> · ${esc(e.student_name)} · ${fmtDate(e.issued_at)} · No. ${esc(e.end_no)}${e.revoked_at ? ' · <span class="chip bad">Revoked</span>' : ''}</p>${endButtons(e.end_no)}</div>`).join('')
+    : '<p class="muted" style="margin:0">None yet. The student claims an endorsement from their Study page once they qualify.</p>'}</section>`);
+  bindCertButtons(app.lastElementChild);
+}
+
 // Training record for one student (staff): a part 141 style record with study time, the log, and the chief instructor's certification.
 async function recordPanel(id) {
   let d; try { d = (await api(`/students/${id}/record`)).record; } catch { return; }
@@ -3326,6 +3336,8 @@ function vAccount() {
       } catch (err) { errorBox($('rs-msg'), err.message); }
     };
   }
+  if (isStudent()) api('/endorsements').then(d => { const l = (d && d.list) || [], sec = app.querySelector('section.auth'); if (!l.length || !sec) return;
+    sec.insertAdjacentHTML('beforeend', `<section class="panel" style="margin-top:20px" id="acc-end"><h2>Your endorsements</h2>${l.map(e => `<div class="en-row" style="margin:10px 0"><p style="margin:0 0 6px"><b>${e.kind === 'retest' ? 'Retest endorsement' : 'Knowledge test endorsement'}</b> · ${fmtDate(e.issued_at)} · No. ${esc(e.end_no)}${e.revoked_at ? ' · <span class="chip bad">Revoked</span>' : ''}</p>${endButtons(e.end_no)}</div>`).join('')}</section>`); bindCertButtons($('acc-end')); }).catch(() => {});
   if (isStudent()) app.querySelector('section.auth').insertAdjacentHTML('beforeend', `<section class="panel" style="margin-top:20px"><h2>Your training record</h2><p class="muted" style="font-size:14.5px">Your enrollment date, study time by subject, every quiz and practice exam with its grade, and your certificate and endorsements, on one dated record.</p><span class="row" style="gap:8px"><a class="btn primary" href="/api/my-record.pdf" target="_blank" rel="noopener">View my training record</a><a class="btn" href="/api/my-record.pdf?download=1" download>Download</a></span></section>`);
   $('pwf').onsubmit = async e => { e.preventDefault(); const m = $('p-msg');
     if ($('p-new').value !== $('p-new2').value) return errorBox(m, 'The new passwords do not match.');
@@ -3403,6 +3415,7 @@ async function vStudent() {
   <div class="grid2"><div class="panel"><h3>Practice exams</h3>${pr.exams.length ? `<div class="table-wrap" style="margin:0"><table class="dtable"><thead><tr><th>Date</th><th>Exam</th><th>Score</th></tr></thead><tbody>${pr.exams.map(e => `<tr><td>${fmtDate(e.finished_at)}</td><td>${examName(e)}</td><td><span class="chip ${e.pct >= 70 ? 'good' : 'bad'}">${e.pct}%</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No exams yet.</p>'}</div>
   <div class="panel"><h3>Most-missed knowledge elements</h3>${d.weak.length ? `<div class="codelist">${d.weak.map(w => `<button type="button" data-t="${w.c.split('.').slice(1, 3).join('.')}"><span class="kc">${w.c} ×${w.n}</span><span class="kt">${esc(w.k)}</span></button>`).join('')}</div>` : '<p class="muted">Nothing missed yet.</p>'}</div></div>`;
   $('back').onclick = () => go('students');
+  endorsePanel(d);
   recordPanel(S.id);
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('lesson', { task: b.dataset.t }));
   bindCertButtons();
