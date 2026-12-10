@@ -1377,3 +1377,8 @@ tr.comm-det td{background:var(--sky)}
 .mt-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px}.mt-key span{display:flex;align-items:center;gap:6px}
 .mt-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
 .mt-note{font-size:13.5px;margin:10px 0 0}
+
+/* Endorsements */
+.sig-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:1px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.en-plan{list-style:none;padding:0;margin:10px 0}.en-plan li{display:flex;gap:8px;align-items:baseline;margin:6px 0;font-size:15px}
+.en-form{margin-top:10px}.en-form .check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14.5px}

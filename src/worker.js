@@ -11,6 +11,7 @@ import { NIGHT } from './content/night.js';
 const Q = [...BASE_Q, ...FQ];
 import { COMPLETION, EXAM, INVITE_DAYS, RESET_HOURS, SESSION_DAYS, ACCESS_DAYS, REACTIVATE_DAYS, REACTIVATE_CODE_DAYS, REVIEW_DAYS, REVIEW_MAX_CODES, MAX_ACCESS_DAYS, GUIDE_VERSION, taskQuizSize, SAMPLE_TEST, PRACTICE_TESTS, REFUND_DAYS, COMMISSION_PCT, W9_THRESHOLD_CENTS, COURSE_PRICE_USD, COURSE_VIDEOS, GROUP_MIN, GROUP_TIERS, GROUP_QUOTE_MIN, groupSeatPrice } from './config.js';
 import { buildCertificatePdf, verifyPage, SAMPLE_INSTRUCTOR } from './cert.js';
+import { TEST_NAME, keyReady, sealSignature, openSignature, pngFromDataUrl, instructorLine, signerProblems, buildEndorsementPdf, endorsementVerifyHtml } from './endorse.js';
 import { sandboxRoute, isSandboxUser, betaNames } from './sandbox.js';
 import { termsVersion, SHORT_NOTICE, termsPage, termsHtmlBody } from './terms.js';
 
@@ -328,6 +329,46 @@ async function seoRoute(req, env, url) {
   const out = rw.transform(res);
   const h = new Headers(out.headers); if (!primary || privateLink) h.set('x-robots-tag', 'noindex'); h.set('cache-control', 'no-cache');
   return new Response(out.body, { status: out.status, headers: h });
+}
+
+/* ---------------- knowledge test endorsements ---------------- */
+const todayYmd = env => new Date().toLocaleDateString('en-CA', { timeZone: env.TIMEZONE || 'America/New_York' });
+// The instructor who signs endorsements: the super instructor.
+async function signerRow(env) {
+  return await env.DB.prepare(`SELECT e.*, u.name FROM instructor_endorse e JOIN users u ON u.id=e.user_id WHERE u.role='super' AND u.practice_owner IS NULL ORDER BY u.id LIMIT 1`).first();
+}
+// What a student can claim. Knowledge test: every course requirement met and the FAA test guide acknowledged.
+// Retest (after reporting a failed test): FAA test report codes entered, every lesson in that review plan passed again
+// on its section quiz after the failed result, and a full practice exam at the course score after it.
+async function endorseStatus(env, user) {
+  if (!getsCertificate(user)) return null;
+  const practice = !!user.practice_owner, signer = practice ? null : await signerRow(env);
+  const signerOk = practice || (signer && !signerProblems(env, signer, todayYmd(env)).length);
+  const off = 'Endorsements are not available from the course yet. Ask your flight or ground instructor.';
+  const list = (await env.DB.prepare('SELECT end_no,kind,student_name,issued_at,revoked_at,fail_at FROM endorsements WHERE user_id=? ORDER BY issued_at DESC').bind(user.id).all()).results;
+  const prog = await progressFor(env, user.id);
+  const live = k => list.find(e => e.kind === k && !e.revoked_at);
+  let knowledge = null, retest = null;
+  if (user.faa_result !== 'failed') {
+    const had = live('knowledge');
+    knowledge = had ? { state: 'issued', endNo: had.end_no, issuedAt: had.issued_at }
+      : !prog.eligible ? { state: 'locked', why: 'Finish the course: every lesson, every section quiz, and a full practice exam at ' + COMPLETION.examMinPct + '%.' }
+      : !prog.guide.acked ? { state: 'locked', why: 'Read and acknowledge the FAA knowledge test guide.' }
+      : !signerOk ? { state: 'off', why: off } : { state: 'ready' };
+  } else {
+    const failAt = user.faa_result_at, had = list.find(e => e.kind === 'retest' && e.fail_at === failAt && !e.revoked_at);
+    const tasks = (await env.DB.prepare('SELECT DISTINCT task_id FROM review_codes WHERE user_id=? AND created_at>=? AND expires_at>?').bind(user.id, failAt, now()).all()).results.map(r => r.task_id).filter(t => TASK_IDS.includes(t));
+    const qs = (await env.DB.prepare(`SELECT scope_id, MAX(pct) AS best FROM attempts WHERE user_id=? AND kind='quiz' AND scope='task' AND finished_at>? GROUP BY scope_id`).bind(user.id, failAt).all()).results;
+    const best = Object.fromEntries(qs.map(r => [r.scope_id, r.best]));
+    const ex = await env.DB.prepare(`SELECT MAX(pct) AS best FROM attempts WHERE user_id=? AND kind='exam' AND scope='full' AND finished_at>?`).bind(user.id, failAt).first();
+    const plan = tasks.map(t => ({ task: t, title: (TASKS.find(x => x.id === t) || {}).title || t, done: (best[t] ?? -1) >= COMPLETION.taskQuizMinPct, best: best[t] ?? null }));
+    const exam = { best: ex && ex.best != null ? ex.best : null, min: COMPLETION.examMinPct, done: !!(ex && ex.best >= COMPLETION.examMinPct) };
+    retest = had ? { state: 'issued', endNo: had.end_no, issuedAt: had.issued_at, plan, exam }
+      : !tasks.length ? { state: 'locked', why: 'Enter the ACS codes from your FAA test report to get your review plan.', plan, exam }
+      : !plan.every(x => x.done) || !exam.done ? { state: 'locked', why: 'Finish your review plan: pass each lesson\'s section quiz again and score ' + COMPLETION.examMinPct + '% on a full practice exam.', plan, exam }
+      : !signerOk ? { state: 'off', why: off, plan, exam } : { state: 'ready', plan, exam };
+  }
+  return { knowledge, retest, list, name: user.name, practice };
 }
 
 /* ---------------- start page facts for search engines and AI answers ---------------- */
@@ -1021,6 +1062,81 @@ async function api(req, env, url) {
   }
   if ((mm = p.match(/^\/exam\/([a-f0-9]{24})$/)) && m === 'GET') return json(await examResult(env, mm[1], user.id));
 
+  /* knowledge test endorsements (src/endorse.js) */
+  if (p === '/endorsements' && m === 'GET') return json(await endorseStatus(env, user));
+  if (p === '/endorsements/claim' && m === 'POST') {
+    const b = await body(req), st = await endorseStatus(env, user);
+    if (!st) fail(403, 'Endorsements are for students.');
+    const kind = b.kind === 'retest' ? 'retest' : 'knowledge', item = st[kind];
+    if (!item || item.state !== 'ready') fail(409, (item && item.why) || 'That endorsement is not available yet.');
+    const name = String(b.name || '').trim().replace(/\s+/g, ' ');
+    if (name.length < 3 || name.length > 80) fail(400, 'Enter your full legal name as it appears on your photo ID.');
+    const practice = !!user.practice_owner, signer = practice ? null : await signerRow(env), line = instructorLine(signer);
+    const endNo = (practice ? 'SAMPLE-E-' : 'PE-') + new Date().getUTCFullYear() + '-' + makeCode(8).replace('-', '');
+    await env.DB.prepare('INSERT INTO endorsements (end_no,user_id,kind,student_name,test_name,instructor_id,instructor_name,instructor_cert,instructor_date,fail_at,issued_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(endNo, user.id, kind, name, TEST_NAME, practice ? null : signer.user_id, practice ? SAMPLE_INSTRUCTOR : signer.name, practice ? '123456789CFI' : line.cert, practice ? 'RE 12-31-2027' : line.date, kind === 'retest' ? user.faa_result_at : null, now()).run();
+    if (!practice) await quietly(() => alertOwner(env, `Endorsement issued: ${name}`, [`${name} received the ${kind === 'retest' ? 'retest' : 'knowledge test'} endorsement (${endNo}).`], '/#/endorse'));
+    return json({ ok: true, endNo });
+  }
+  if ((mm = p.match(/^\/endorsements\/((?:PE|SAMPLE-E)-[A-Z0-9-]+)\.pdf$/)) && m === 'GET') {
+    const e = await env.DB.prepare('SELECT * FROM endorsements WHERE end_no=?').bind(mm[1]).first();
+    if (!e) fail(404, 'No endorsement with that number.');
+    let ok = e.user_id === user.id || user.role === 'super';
+    if (!ok && user.role === 'instructor') { const st = await env.DB.prepare('SELECT instructor_id FROM users WHERE id=?').bind(e.user_id).first(); ok = !!st && st.instructor_id === user.id; }
+    if (!ok) fail(403, 'You can only open your own endorsements.');
+    const sample = /^SAMPLE/.test(e.end_no), sig = sample || e.revoked_at ? null : await openSignature(env, await env.DB.prepare('SELECT * FROM instructor_endorse WHERE user_id=?').bind(e.instructor_id).first());
+    return pdfResponse(await buildEndorsementPdf(env, url.origin, e, sig, sample), `endorsement-${e.end_no}.pdf`, url.searchParams.get('download') !== '1');
+  }
+  // The signing instructor's settings: super instructor only, never in a practice profile.
+  if (p.startsWith('/endorse/')) {
+    if (user.role !== 'super' || user.practice_owner) fail(403, 'Only the super instructor manages endorsements.');
+    if (p === '/endorse/settings' && m === 'GET') {
+      const r = await env.DB.prepare('SELECT * FROM instructor_endorse WHERE user_id=?').bind(user.id).first();
+      return json({ certKind: (r && r.cert_kind) || 'cfi_re', certNumber: (r && r.cert_number) || '', certDate: (r && r.cert_date) || '', enabled: !!(r && r.enabled),
+        hasSignature: !!(r && r.sig_ct), sigUpdatedAt: r ? r.sig_updated_at : null, keyReady: keyReady(env), problems: signerProblems(env, r ? { ...r } : null, todayYmd(env)), preview: instructorLine(r), name: user.name });
+    }
+    if (p === '/endorse/settings' && m === 'POST') {
+      const b = await body(req), kind = ['cfi_re', 'cfi_exp', 'gi'].includes(b.certKind) ? b.certKind : 'cfi_re';
+      const num = String(b.certNumber || '').toUpperCase().replace(/\s+/g, ''), date = String(b.certDate || '');
+      if (num && !/^[A-Z0-9]{4,20}$/.test(num)) fail(400, 'Enter the certificate number as printed: letters and digits only.');
+      if (kind !== 'gi' && date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(400, 'Enter the date as YYYY-MM-DD.');
+      await env.DB.prepare(`INSERT INTO instructor_endorse (user_id,cert_kind,cert_number,cert_date,enabled,updated_at) VALUES (?,?,?,?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET cert_kind=excluded.cert_kind, cert_number=excluded.cert_number, cert_date=excluded.cert_date, enabled=excluded.enabled, updated_at=excluded.updated_at`)
+        .bind(user.id, kind, num || null, kind === 'gi' ? null : (date || null), b.enabled ? 1 : 0, now()).run();
+      return json({ ok: true });
+    }
+    if (p === '/endorse/signature' && m === 'POST') {
+      const b = await body(req);
+      const chk = await hashPassword(String(b.password || ''), user.pw_salt);
+      if (!safeEqual(chk.hash, user.pw_hash)) fail(400, 'Your password is not correct.');
+      if (b.clear) { await env.DB.prepare('UPDATE instructor_endorse SET sig_iv=NULL, sig_ct=NULL, sig_updated_at=?, enabled=0 WHERE user_id=?').bind(now(), user.id).run(); return json({ ok: true }); }
+      if (!keyReady(env)) fail(409, 'Add the SIGNATURE_KEY secret in Cloudflare first, then save your signature.');
+      const png = pngFromDataUrl(b.png); if (!png) fail(400, 'Draw your signature first.');
+      const sealed = await sealSignature(env, png);
+      await env.DB.prepare(`INSERT INTO instructor_endorse (user_id,sig_iv,sig_ct,sig_updated_at,updated_at) VALUES (?,?,?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET sig_iv=excluded.sig_iv, sig_ct=excluded.sig_ct, sig_updated_at=excluded.sig_updated_at, updated_at=excluded.updated_at`)
+        .bind(user.id, sealed.iv, sealed.ct, now(), now()).run();
+      return json({ ok: true });
+    }
+    if (p === '/endorse/sample' && m === 'GET') {
+      const r = await env.DB.prepare('SELECT * FROM instructor_endorse WHERE user_id=?').bind(user.id).first(), line = instructorLine(r);
+      const kind = url.searchParams.get('kind') === 'retest' ? 'retest' : 'knowledge';
+      const e = { end_no: 'SAMPLE-E-PREVIEW', kind, student_name: 'Sam Carter', test_name: TEST_NAME, instructor_name: user.name, instructor_cert: line.cert, instructor_date: line.date, issued_at: now() };
+      return pdfResponse(await buildEndorsementPdf(env, url.origin, e, await openSignature(env, r), true), 'endorsement-sample.pdf', true);
+    }
+    if (p === '/endorse/records' && m === 'GET') {
+      const rows = (await env.DB.prepare(`SELECT e.end_no,e.kind,e.student_name,e.issued_at,e.revoked_at,e.revoke_note,e.fail_at,u.id AS user_id,u.email,u.faa_result,u.faa_result_at
+        FROM endorsements e JOIN users u ON u.id=e.user_id WHERE e.end_no NOT LIKE 'SAMPLE%' ORDER BY e.issued_at DESC LIMIT 500`).all()).results;
+      return json({ records: rows.map(r => ({ ...r, result: r.faa_result && r.faa_result_at > r.issued_at ? r.faa_result : null })) });
+    }
+    if (p === '/endorse/revoke' && m === 'POST') {
+      const b = await body(req);
+      const r = await env.DB.prepare(`UPDATE endorsements SET revoked_at=?, revoke_note=? WHERE end_no=? AND revoked_at IS NULL AND end_no NOT LIKE 'SAMPLE%'`).bind(now(), String(b.note || '').slice(0, 300) || null, String(b.no || '')).run();
+      if (!r.meta.changes) fail(404, 'No active endorsement with that number.');
+      return json({ ok: true });
+    }
+    fail(404, 'Not found');
+  }
   /* certificate */
   // Instructors, the super instructor, and anyone in test mode can open a sample to see what students receive.
   if (p === '/certificate/sample' && m === 'GET') {
@@ -1037,7 +1153,7 @@ async function api(req, env, url) {
     if (!cert) {
       if (!prog.eligible) fail(403, 'The certificate unlocks when every course requirement is met.');
       const inst = user.instructor_id ? await env.DB.prepare('SELECT name FROM users WHERE id=?').bind(user.instructor_id).first() : null;
-      const certNo = (user.practice_owner ? 'SAMPLE-' : 'CF-') + new Date().getUTCFullYear() + '-' + makeCode(8).replace('-', '');
+      const certNo = (user.practice_owner ? 'SAMPLE-' : 'PP-') + new Date().getUTCFullYear() + '-' + makeCode(8).replace('-', '');
       await env.DB.prepare('INSERT INTO certificates (cert_no,user_id,name,instructor_name,exam_pct,issued_at) VALUES (?,?,?,?,?,?)')
         .bind(certNo, user.id, user.name, inst ? inst.name : (user.role === 'student' ? null : user.name), prog.req.exam.best, now()).run();
       cert = await env.DB.prepare('SELECT * FROM certificates WHERE user_id=?').bind(user.id).first();
@@ -1785,6 +1901,7 @@ async function deletePracticeOf(env, ownerId, onlyId) {
     env.DB.prepare('DELETE FROM attempts WHERE user_id=?').bind(id),
     env.DB.prepare('DELETE FROM review_codes WHERE user_id=?').bind(id),
     env.DB.prepare('DELETE FROM certificates WHERE user_id=?').bind(id),
+    env.DB.prepare('DELETE FROM endorsements WHERE user_id=?').bind(id),
     env.DB.prepare('DELETE FROM reactivation_codes WHERE user_id=?').bind(id),
     env.DB.prepare('DELETE FROM reset_codes WHERE user_id=?').bind(id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id),
@@ -1863,7 +1980,7 @@ async function practiceRoute(env, req, user, p, m) {
     return json({ ok: true });
   }
   if (rest === '/clear' && m === 'POST') {
-    await env.DB.batch(['lesson_reads', 'attempts', 'review_codes', 'certificates', 'reactivation_codes', 'flashcards'].map(tb => env.DB.prepare(`DELETE FROM ${tb} WHERE user_id=?`).bind(s.id))
+    await env.DB.batch(['lesson_reads', 'attempts', 'review_codes', 'certificates', 'reactivation_codes', 'flashcards', 'endorsements'].map(tb => env.DB.prepare(`DELETE FROM ${tb} WHERE user_id=?`).bind(s.id))
       .concat([env.DB.prepare('UPDATE users SET guide_ack_at=NULL, guide_ack_version=NULL, access_until=NULL, faa_result=NULL, faa_result_at=NULL WHERE id=?').bind(s.id)]));
     return json({ ok: true });
   }
@@ -2450,6 +2567,8 @@ async function resetWithCode(req, env) {
 
 async function verifyRoute(env, url) {
   const no = decodeURIComponent(url.pathname.slice('/verify/'.length)).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (/^(PE|SAMPLE-E)-/.test(no)) { const e = await env.DB.prepare('SELECT * FROM endorsements WHERE end_no=?').bind(no).first();
+    return new Response(endorsementVerifyHtml(env, e, no), { status: e ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } }); }
   let cert = no ? await env.DB.prepare('SELECT * FROM certificates WHERE cert_no=?').bind(no).first() : null;
   if (!cert && no) { const c = await env.DB.prepare('SELECT * FROM course_certs WHERE cert_no=?').bind(no).first(); if (c) cert = nightCertView(c); }
   return new Response(verifyPage(env, cert, no), { status: cert ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8' } });

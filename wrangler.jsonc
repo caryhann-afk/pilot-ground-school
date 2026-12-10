@@ -66,5 +66,7 @@
   //     to Checkout Sessions.
   //   STRIPE_WEBHOOK_SECRET: the signing secret (whsec_...) of the Stripe webhook that points at /api/webhooks/stripe.
   //   AVALARA_1099_TOKEN: the Avalara 1099 & W-9 API bearer token.
+  //   SIGNATURE_KEY: 32 random bytes in base64; encrypts the instructor's stored signature (src/endorse.js). Never change it
+  //     once a signature is saved (the saved signature could no longer be read; save it again if you must).
   //   CF_EMAIL_TOKEN: a Cloudflare API token with Email Routing Addresses: Edit, so staff can verify their alert address.
 }

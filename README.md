@@ -14,6 +14,17 @@ The brand name is not chosen yet. Until it is, the site shows **Private Pilot Gr
 - **Exam rules** (`src/config.js`): full practice exam 60 questions in 150 minutes, like the PAR test; short exam 20 questions. The FAA does not publish PAR area weights, so `EXAM.full.counts` weights areas by how much of the ACS each covers (Area I heaviest).
 - **Sample test and fixed practice tests** (`SAMPLE_TEST`, `PRACTICE_TESTS`) are empty until the question bank covers every area. The start page hides the sample test while it is empty.
 
+## Knowledge test endorsements
+
+Students get one signed page per endorsement (`src/endorse.js`, migration 0032), wording from AC 61-65K:
+
+- **Knowledge test** (A.86, review of a home-study curriculum, 14 CFR 61.35(a)(1)): after every course requirement is met and the FAA test guide is acknowledged.
+- **Retest** (A.77, 14 CFR 61.49): after the student reports a failed test, enters the ACS codes from the test report, passes each lesson in that review plan again at 100% on its section quiz, and scores the course score on a full practice exam, all after the failed result. One per failed result.
+
+The student confirms their legal name, and the page shows the date, the instructor's signature, certificate number, and RE end date (or expiration date, or nothing for a ground instructor). Each has a number and a check page at `/verify/PE-…`. **Manage > Endorsements** (super instructor) holds the certificate details, the signature pad, samples, the 61.189(d) record of every endorsement with the result the student reported, and Revoke.
+
+The signature is encrypted with AES-GCM using the `SIGNATURE_KEY` Worker secret (32 random bytes, base64) before it goes in D1, is never sent to a browser, and is decrypted only to draw it on an endorsement PDF. Saving or deleting it needs the password. Endorsements stay off for students until the certificate number, date, signature, and key are all in place and they are turned on. Practice students get SAMPLE pages with a made-up instructor.
+
 ## Roadmap
 
 1. Finish Area I (C Weather, D Cross-Country, F Performance, G Systems, H Human Factors), then Areas II–XII.

@@ -128,7 +128,7 @@ function navItems() {
   if (staffRole() !== 'student' && !inTestMode() && !ME.user.practice) items.push(['sharekit', 'Share kit']);
   if (staffRole() === 'instructor' && !inTestMode() && !ME.user.practice) items.push(['mygroups', 'Groups']);
   if (staffRole() === 'super') items.push(['instructors', 'Instructors'], ['beta', 'Beta'], ['feedback', 'Feedback']);
-  if (staffRole() === 'super' && !inTestMode()) items.push(['outcomes', 'FAA results'], ['reviews', 'Reviews & survey'], ['purchases', 'Purchases' + (ME.w9Alerts ? ` (W-9 ⚠ ${ME.w9Alerts})` : '')]);
+  if (staffRole() === 'super' && !inTestMode()) items.push(['endorse', 'Endorsements'], ['outcomes', 'FAA results'], ['reviews', 'Reviews & survey'], ['purchases', 'Purchases' + (ME.w9Alerts ? ` (W-9 ⚠ ${ME.w9Alerts})` : '')]);
   return items;
 }
 function buildChrome() {
@@ -200,7 +200,7 @@ function route() {
   if (v === 'cards') return go('cards', parts[1] ? { deck: decodeURIComponent(parts[1]) } : {}, true);
   // A refresh in the middle of a section or area quiz reopens the same saved quiz.
   if (v === 'quiz' && (parts[1] === 'task' || parts[1] === 'area') && parts[2]) return startQuiz(parts[1], parts[2]);
-  if (['home', 'intro', 'usng', 'capgrid', 'night', 'story', 'survey', 'reviews', 'sharekit', 'mygroups', 'exam', 'ref', 'students', 'codes', 'instructors', 'account', 'beta', 'review', 'feedback', 'bank', 'faa', 'questions', 'purchases', 'outcomes'].includes(v)) return go(v, {}, true);
+  if (['home', 'intro', 'usng', 'capgrid', 'night', 'story', 'survey', 'reviews', 'sharekit', 'mygroups', 'exam', 'ref', 'students', 'codes', 'instructors', 'account', 'beta', 'review', 'feedback', 'bank', 'faa', 'questions', 'purchases', 'outcomes', 'endorse'].includes(v)) return go(v, {}, true);
   go('home', {}, true);
 }
 function go(view, extra, fromHash) {
@@ -218,9 +218,9 @@ function render() {
   document.body.classList.remove('focus-lesson');
   setNav();
   const fn = { home: vHome, intro: vIntro, lesson: vLesson, deep: vDeep, usng: vUsng, capgrid: vCapGrid, night: vNight, story: vStory, survey: vSurvey, reviews: vReviews, sharekit: vShareKit, mygroups: vMyGroups, quiz: vQuiz, exam: vExamIntro, examrun: vExamRun, results: vResults, ref: vRef,
-    students: vStudents, student: vStudent, codes: vCodes, instructors: vInstructors, purchases: vPurchases, outcomes: vOutcomes, account: vAccount, beta: vBeta, review: vReview, bank: vBank, faa: vFaa, questions: vQuestions, cards: vCards, feedback: () => { S.tab = 'feedback'; return vBeta(); } }[S.view];
+    students: vStudents, student: vStudent, codes: vCodes, instructors: vInstructors, purchases: vPurchases, outcomes: vOutcomes, account: vAccount, beta: vBeta, review: vReview, bank: vBank, faa: vFaa, questions: vQuestions, cards: vCards, endorse: vEndorse, feedback: () => { S.tab = 'feedback'; return vBeta(); } }[S.view];
   if ((S.view === 'students' || S.view === 'student' || S.view === 'codes' || S.view === 'bank' || S.view === 'questions' || S.view === 'mygroups') && staffRole() === 'student') return go('home');
-  if ((S.view === 'instructors' || S.view === 'beta' || S.view === 'feedback' || S.view === 'purchases' || S.view === 'outcomes' || S.view === 'reviews') && staffRole() !== 'super') return go('home');
+  if ((S.view === 'instructors' || S.view === 'beta' || S.view === 'feedback' || S.view === 'purchases' || S.view === 'outcomes' || S.view === 'reviews' || S.view === 'endorse') && staffRole() !== 'super') return go('home');
   Promise.resolve(fn()).then(() => { testModeBanner(); pageGuides(); suggestBox(); bindFigs(); bindFeedback(); labelTables(); app.querySelectorAll('[data-guide]').forEach(b => b.onclick = () => go('faa')); }).catch(e => { if (e.message !== 'signed-out') app.innerHTML = `<div class="msg error">${esc(e.message)}</div>`; });
 }
 
@@ -1395,6 +1395,7 @@ async function vHome() {
   if (isStudent() && accessExpired()) h += expiredPanel();
   if (isStudent() && ME.questions && ME.questions.newAnswers) h += `<section class="review-card"><div><div class="eyebrow">Questions for your instructor</div><h3>Your instructor answered ${ME.questions.newAnswers} question${ME.questions.newAnswers > 1 ? 's' : ''}</h3><p class="muted">Open the section to read the answer.</p></div><div class="row" id="qa-links"></div></section>`;
   h += `<section class="home-req home-req-top">${reqCard()}</section>`;   // course progress first, right under the welcome
+  if (isStudent()) h += '<div id="endorse-box"></div>';
   h += `<section class="tiles-area"><div class="ta-head"><h2><span>Before you start</span> Orientation</h2></div><div class="tiles">
     <button class="ltile${introDone ? ' done' : !nDone ? ' next' : ''}" type="button" id="to-intro">${introDone ? '<span class="lt-badge ok" aria-hidden="true">✓</span>' : ''}<svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path class="ic-a" d="M30 18l-4 8-8 4 4-8z"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4"/></svg>
       <span class="lt-t">How this course works</span><span class="lt-n">Lesson 00</span>${introDone ? '<span class="lt-st ok">Done</span>' : !nDone ? '<span class="lt-st go">Start here</span>' : '<span class="lt-st">3 minutes</span>'}</button></div></section>`;
@@ -1414,8 +1415,8 @@ async function vHome() {
     h += `</div>${accessExpired() || a.tasks[0].lock === 'order' ? '' : `<button class="area-quiz" type="button" data-areaquiz="${a.id}">${openQ('area', a.id) ? `Resume Area ${a.id} practice · ${openQ('area', a.id).answered} of ${openQ('area', a.id).total} answered` : `Practice all of Area ${a.id}`} →</button>`}</section>`;
   });
   h += `<section class="tiles-area"><div class="ta-head"><h2><span>Final step</span> Test yourself</h2></div><div class="tiles">
-    <button class="ltile final${allDone ? ' next' : ''}" type="button" id="toexam">${lessonIcon('exam')}<span class="lt-t">Practice exam</span><span class="lt-n">60 questions · 2 hours</span><span class="lt-st go">All 5 areas</span></button>
-    <button class="ltile final" type="button" id="to-faa"><svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V12l16-6 16 6v28"/><path class="ic-a" d="M17 40V28h14v12"/><path d="M14 18h20M14 23h20"/></svg><span class="lt-t">FAA test &amp; certificate</span><span class="lt-n">Guide</span><span class="lt-st">Book the test, then IACRA</span></button>
+    <button class="ltile final${allDone ? ' next' : ''}" type="button" id="toexam">${lessonIcon('exam')}<span class="lt-t">Practice exam</span><span class="lt-n">60 questions · 2.5 hours</span><span class="lt-st go">Like the FAA test</span></button>
+    <button class="ltile final" type="button" id="to-faa"><svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V12l16-6 16 6v28"/><path class="ic-a" d="M17 40V28h14v12"/><path d="M14 18h20M14 23h20"/></svg><span class="lt-t">FAA knowledge test</span><span class="lt-n">Guide</span><span class="lt-st">Book the test, then IACRA</span></button>
   </div></section>`;
   h += extraCourseAreas(P);
   if (isStudent()) h += `<div class="home-req">${reviewCard()}</div>`;
@@ -1434,6 +1435,7 @@ async function vHome() {
     box.innerHTML = [...new Set(d.questions.filter(q => q.unread).map(q => q.task_id))].map(id => `<button class="btn" type="button" data-qt="${id}">Open ${id}</button>`).join('');
     box.querySelectorAll('[data-qt]').forEach(b => b.onclick = () => { go('lesson', { task: b.dataset.qt }); setTimeout(() => { const a = $('ask'); if (a) { const d = a.closest('details'); if (d) { d.hidden = false; d.open = true; } a.scrollIntoView({ block: 'start' }); } }, 400); }); }).catch(() => {});
   bindCertButtons();
+  if ($('endorse-box')) loadEndorseCard();
   const rr = $('rq-reset'); if (rr) rr.onclick = () => $('m-reset').click();
   bindAccessForms();
 }
@@ -3188,6 +3190,89 @@ function vRef() {
     if (t) { if (t.tagName === 'DETAILS') t.open = true; t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 }
 
+
+/* ---------------- knowledge test endorsements ---------------- */
+// Student side: the Study page card. One endorsement per page (PDF), signed by the course's instructor.
+const endUrl = (no, dl) => `/api/endorsements/${encodeURIComponent(no)}.pdf${dl ? '?download=1' : ''}`;
+const endButtons = no => `<span class="certbtns row" style="gap:8px"><a class="btn primary" href="${endUrl(no)}" target="_blank" rel="noopener">View endorsement</a><button class="btn" type="button" data-print="${endUrl(no)}">Print</button><a class="btn" href="${endUrl(no, true)}" download>Download PDF</a></span>`;
+async function loadEndorseCard() {
+  const box = $('endorse-box'); if (!box) return;
+  let d; try { d = await api('/endorsements'); } catch { return; }
+  if (!d || (!d.knowledge && !d.retest)) return;
+  const k = d.retest ? 'retest' : 'knowledge', it = d[k];
+  const title = k === 'retest' ? 'Endorsement to retake the knowledge test' : 'Endorsement to take the knowledge test';
+  const claimForm = `<form id="en-form" class="en-form" novalidate><div class="field"><label for="en-name">Your full legal name, as on your photo ID</label><input id="en-name" autocomplete="name" value="${esc(d.name)}" maxlength="80"></div>
+    <label class="check"><input type="checkbox" id="en-ok"> <span>This is my legal name exactly as it appears on the ID I will bring to the testing center (first name, middle initial, last name).</span></label>
+    <div id="en-msg"></div><button class="btn primary" type="submit" id="en-go" disabled>Get my endorsement</button></form>`;
+  const plan = it.plan ? `<ul class="en-plan">${it.plan.map(x => `<li class="${x.done ? 'ok' : ''}"><span class="tick ${x.done ? 'on' : ''}">${x.done ? '✓' : ''}</span>Lesson ${esc(x.task)} ${esc(x.title)}: section quiz at ${CONFIG.completion.taskQuizMinPct}% <span class="muted">${x.best == null ? 'not retaken yet' : 'best ' + x.best + '%'}</span></li>`).join('')}
+    <li class="${it.exam.done ? 'ok' : ''}"><span class="tick ${it.exam.done ? 'on' : ''}">${it.exam.done ? '✓' : ''}</span>Full practice exam at ${it.exam.min}% <span class="muted">${it.exam.best == null ? 'not taken yet' : 'best ' + it.exam.best + '%'}</span></li></ul>` : '';
+  const body = it.state === 'issued' ? `<p class="muted">Issued ${fmtDate(it.issuedAt)} · No. ${esc(it.endNo)}. Print it and bring it to the testing center${k === 'retest' ? ' with your failed test report' : ''}, with a government-issued photo ID.</p>${plan}${endButtons(it.endNo)}`
+    : it.state === 'ready' ? `<p>You have done everything needed. Confirm your name and your endorsement is issued and signed by your instructor, one page you can print.</p>${plan}${claimForm}`
+    : `<p class="muted">${esc(it.why)}</p>${plan}${k === 'retest' && it.state === 'locked' && !(it.plan || []).length ? '<button class="btn" type="button" id="en-codes">Enter my test report codes</button>' : ''}`;
+  box.innerHTML = `<section class="review-card en-card${it.state === 'issued' ? ' passed' : ''}"><div style="flex:1"><div class="eyebrow">FAA knowledge test</div><h3>${title}</h3>${body}
+    ${d.practice ? '<p class="muted" style="font-size:13px">Practice student: you get a SAMPLE endorsement with a made-up instructor.</p>' : ''}</div></section>`;
+  bindCertButtons(box);
+  if ($('en-codes')) $('en-codes').onclick = () => go('review');
+  const f = $('en-form'); if (!f) return;
+  const sync = () => { $('en-go').disabled = !($('en-ok').checked && $('en-name').value.trim().length >= 3); };
+  $('en-ok').onchange = sync; $('en-name').oninput = sync;
+  f.onsubmit = async e => { e.preventDefault(); $('en-go').disabled = true;
+    try { await api('/endorsements/claim', { body: { kind: k, name: $('en-name').value.trim() } }); loadEndorseCard(); }
+    catch (err) { errorBox($('en-msg'), err.message); sync(); } };
+}
+
+// Super instructor: endorsement settings, the signature pad, a sample, and the record of every endorsement issued.
+async function vEndorse() {
+  const [st, rec] = await Promise.all([api('/endorse/settings'), api('/endorse/records')]);
+  const kinds = [['cfi_re', 'Flight instructor (no expiration date): recent experience (RE) end date'], ['cfi_exp', 'Flight instructor with an expiration date'], ['gi', 'Ground instructor']];
+  app.innerHTML = `<div class="eyebrow">Manage</div><h1 style="margin-bottom:6px">Endorsements</h1>
+  <p class="obj">Students who finish the course get a knowledge test endorsement, and students who report a failed test get a retest endorsement once they finish their review plan. Each is one printable page with your signature, the date, your certificate number, and your RE or expiration date (AC 61-65K). Endorse only while you hold a flight or ground instructor certificate.</p>
+  <div class="msg ${st.problems.length ? 'warn' : 'ok'}" style="margin:14px 0">${st.problems.length ? `<b>Endorsements are off for students until:</b><ul style="margin:6px 0 0">${st.problems.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<b>Endorsements are on.</b> Students who qualify can claim theirs now.'}</div>
+  <section class="panel"><h2>Your certificate</h2><form id="es-f" novalidate>
+    <div class="field"><label for="es-kind">Certificate</label><select id="es-kind">${kinds.map(([v, l]) => `<option value="${v}"${st.certKind === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label for="es-num">Certificate number</label><input id="es-num" value="${esc(st.certNumber)}" maxlength="20" autocapitalize="characters" placeholder="987654321"></div>
+    <div class="field" id="es-date-f"><label for="es-date" id="es-date-l">Date</label><input id="es-date" type="date" value="${esc(st.certDate)}"></div>
+    <label class="check"><input type="checkbox" id="es-on"${st.enabled ? ' checked' : ''}> <span>Turn on endorsements for students</span></label>
+    <p class="muted" style="font-size:14px">Printed as: <b id="es-prev"></b></p>
+    <div id="es-msg"></div><button class="btn primary" type="submit">Save</button></form></section>
+  <section class="panel"><h2>Your signature</h2>
+    <p class="muted" style="font-size:14.5px">${st.hasSignature ? `On file since ${fmtDate(st.sigUpdatedAt)}. ` : ''}Sign in the box with your finger or mouse. Your signature is encrypted before it is stored, is never sent back to any browser (this page included), and is drawn only onto endorsement pages issued to students who qualify, each with its own number and check page.</p>
+    ${st.keyReady ? '' : '<div class="msg error">The SIGNATURE_KEY secret is not set in Cloudflare yet, so a signature cannot be saved.</div>'}
+    <canvas id="sig-pad" class="sig-pad" width="900" height="300" aria-label="Signature pad"></canvas>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" id="sig-clear">Clear the box</button></div>
+    <div class="field" style="margin-top:12px"><label for="sig-pw">Your password, to confirm</label><input id="sig-pw" type="password" autocomplete="current-password"></div>
+    <div id="sig-msg"></div><div class="row" style="gap:8px"><button class="btn primary" type="button" id="sig-save">Save signature</button>${st.hasSignature ? '<button class="btn" type="button" id="sig-del">Delete my stored signature</button>' : ''}</div>
+    <p style="margin:14px 0 0">See a sample page (marked SAMPLE): <a href="/api/endorse/sample?kind=knowledge" target="_blank" rel="noopener">Knowledge test</a> · <a href="/api/endorse/sample?kind=retest" target="_blank" rel="noopener">Retest</a></p></section>
+  <section class="panel"><h2>Endorsements issued</h2><p class="muted" style="font-size:14.5px">Your record under 14 CFR 61.189(d): the student, the kind of test, the date, and the result the student reported afterward. Keep it at least 3 years.</p>
+    ${rec.records.length ? `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Student</th><th>Endorsement</th><th>Result</th><th></th></tr></thead><tbody>${rec.records.map(r => `<tr><td>${fmtDate(r.issued_at)}</td><td>${esc(r.student_name)}<br><span class="muted" style="font-size:13px">${esc(r.email)}</span></td><td>${r.kind === 'retest' ? 'Retest' : 'Knowledge test'}<br><a href="${endUrl(r.end_no)}" target="_blank" rel="noopener" style="font-size:13px">${esc(r.end_no)}</a></td><td>${r.revoked_at ? `<span class="chip bad">Revoked</span>` : r.result === 'passed' ? '<span class="chip ok">Passed</span>' : r.result === 'failed' ? '<span class="chip bad">Failed</span>' : '<span class="muted">Not reported</span>'}</td><td>${r.revoked_at ? '' : `<button class="btn smallbtn" type="button" data-revoke="${esc(r.end_no)}">Revoke</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>'}</section>`;
+  const kindSel = $('es-kind');
+  const prev = () => { const k = kindSel.value, n = $('es-num').value.toUpperCase().replace(/\s+/g, ''), dt = $('es-date').value, md = dt ? dt.slice(5, 7) + '-' + dt.slice(8) + '-' + dt.slice(0, 4) : 'MM-DD-YYYY';
+    $('es-date-f').hidden = k === 'gi'; $('es-date-l').textContent = k === 'cfi_exp' ? 'Certificate expiration date' : 'Recent experience (RE) end date';
+    $('es-prev').textContent = `/s/ [date] ${st.name} ${n ? (k === 'gi' ? n : (/CFI$/.test(n) ? n : n + 'CFI')) : '[number]'}${k === 'gi' ? '' : (k === 'cfi_exp' ? ' Exp. ' : ' RE ') + md}`; };
+  kindSel.onchange = prev; $('es-num').oninput = prev; $('es-date').oninput = prev; prev();
+  $('es-f').onsubmit = async e => { e.preventDefault();
+    try { await api('/endorse/settings', { body: { certKind: kindSel.value, certNumber: $('es-num').value, certDate: $('es-date').value, enabled: $('es-on').checked } }); vEndorse(); }
+    catch (err) { errorBox($('es-msg'), err.message); } };
+  // Signature pad: smooth strokes in dark ink on a transparent background.
+  const cv = $('sig-pad'), g = cv.getContext('2d'); let drawing = false, last = null, inked = false;
+  g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0b1a33';
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { drawing = true; last = pt(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); };
+  cv.onpointermove = e => { if (!drawing) return; const p2 = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p2[0], p2[1]); g.stroke(); last = p2; inked = true; };
+  cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+  $('sig-clear').onclick = () => { g.clearRect(0, 0, cv.width, cv.height); inked = false; };
+  $('sig-save').onclick = async () => {
+    if (!inked) return errorBox($('sig-msg'), 'Sign in the box first.');
+    try { await api('/endorse/signature', { body: { png: cv.toDataURL('image/png'), password: $('sig-pw').value } }); vEndorse(); }
+    catch (err) { errorBox($('sig-msg'), err.message); } };
+  if ($('sig-del')) $('sig-del').onclick = async () => {
+    if (!confirm('Delete your stored signature? Endorsements turn off until you save a new one.')) return;
+    try { await api('/endorse/signature', { body: { clear: true, password: $('sig-pw').value } }); vEndorse(); } catch (err) { errorBox($('sig-msg'), err.message); } };
+  app.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
+    const note = prompt(`Revoke ${b.dataset.revoke}? Its check page will show it as revoked. Optional note:`); if (note === null) return;
+    try { await api('/endorse/revoke', { body: { no: b.dataset.revoke, note } }); vEndorse(); } catch (err) { alert(err.message); } });
+}
+
 /* ---------------- ACCOUNT ---------------- */
 function vAccount() {
   const noPw = !!ME.user.beta;   // beta testers get in through their link, not a password
@@ -3366,7 +3451,7 @@ async function vFaa() {
     <li>Finish this course first: every section quiz at ${CONFIG.completion.taskQuizMinPct}% and a full practice exam at ${CONFIG.completion.examMinPct}% or better.</li></ul></section>
   <section><h2><span class="gstep">2</span> Get your instructor's endorsement</h2>
     <ul><li>The testing center needs a <b>written endorsement</b> from an authorized instructor (a flight or ground instructor) certifying that you completed the required ground training or a home-study course and are prepared for the test (14 CFR 61.35(a)(1)).</li>
-    <li>Show your instructor your course completion certificate (it has a verification page) and your practice exam results when you ask. The endorsement is the instructor's decision.</li></ul></section>
+    <li>When you finish this course, your endorsement is issued on your Study page: one signed page to print and bring to the testing center. If it says endorsements are not available yet, get one from your own flight or ground instructor.</li></ul></section>
   <section><h2><span class="gstep">3</span> Get your FAA Tracking Number (FTN)</h2>
     <ol><li>Go to ${L('https://iacra.faa.gov/IACRA/', 'IACRA (iacra.faa.gov)')} and select <b>Register</b>. If you already applied for your student pilot certificate in IACRA, you have one.</li>
     <li>Choose the <b>Applicant</b> role and use your legal name exactly as it appears on your photo ID.</li>
