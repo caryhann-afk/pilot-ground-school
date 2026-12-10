@@ -11,6 +11,7 @@ import { NIGHT } from './content/night.js';
 const Q = [...BASE_Q, ...FQ];
 import { COMPLETION, EXAM, INVITE_DAYS, RESET_HOURS, SESSION_DAYS, ACCESS_DAYS, REACTIVATE_DAYS, REACTIVATE_CODE_DAYS, REVIEW_DAYS, REVIEW_MAX_CODES, MAX_ACCESS_DAYS, GUIDE_VERSION, taskQuizSize, SAMPLE_TEST, PRACTICE_TESTS, REFUND_DAYS, COMMISSION_PCT, W9_THRESHOLD_CENTS, COURSE_PRICE_USD, COURSE_VIDEOS, GROUP_MIN, GROUP_TIERS, GROUP_QUOTE_MIN, groupSeatPrice } from './config.js';
 import { buildCertificatePdf, verifyPage, SAMPLE_INSTRUCTOR } from './cert.js';
+import { buildRecord, buildRecordPdf, recordsCsv } from './record.js';
 import { TEST_NAME, keyReady, sealSignature, openSignature, pngFromDataUrl, instructorLine, signerProblems, buildEndorsementPdf, endorsementVerifyHtml } from './endorse.js';
 import { sandboxRoute, isSandboxUser, betaNames } from './sandbox.js';
 import { termsVersion, SHORT_NOTICE, termsPage, termsHtmlBody } from './terms.js';
@@ -1062,6 +1063,19 @@ async function api(req, env, url) {
   }
   if ((mm = p.match(/^\/exam\/([a-f0-9]{24})$/)) && m === 'GET') return json(await examResult(env, mm[1], user.id));
 
+  if (p === '/study/time' && m === 'POST') {
+    if (user.role !== 'student') return json({ ok: true });
+    const b = await body(req), subj = String(b.subject || ''), sec = Math.max(0, Math.min(60, parseInt(b.seconds, 10) || 0));
+    if (!sec || !(/^[IVX]+\.[A-Z]$/.test(subj) ? TASK_IDS.includes(subj) : ['exam', 'cards', 'intro', 'review'].includes(subj))) return json({ ok: true });
+    const day = todayYmd(env), t = now();
+    await env.DB.prepare(`INSERT INTO study_time (user_id,day,subject,seconds,first_at,last_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(user_id,day,subject) DO UPDATE SET seconds=MIN(seconds+excluded.seconds, 57600), last_at=excluded.last_at`).bind(user.id, day, subj, sec, t - sec * 1000, t).run();
+    return json({ ok: true });
+  }
+  if (p === '/my-record.pdf' && m === 'GET') {
+    if (user.role !== 'student') fail(403, 'Training records are kept for students.');
+    return pdfResponse(await buildRecordPdf(env, await buildRecord(env, user.id, TASKS, PRACTICE_TESTS)), 'training-record.pdf', url.searchParams.get('download') !== '1');
+  }
   /* knowledge test endorsements (src/endorse.js) */
   if (p === '/endorsements' && m === 'GET') return json(await endorseStatus(env, user));
   if (p === '/endorsements/claim' && m === 'POST') {
@@ -1304,6 +1318,28 @@ async function api(req, env, url) {
     const openCode = await env.DB.prepare('SELECT code, expires_at, access_days FROM reactivation_codes WHERE user_id=? AND used_at IS NULL AND revoked=0 AND expires_at>? ORDER BY created_at DESC LIMIT 1').bind(s.id, now()).first();
     return json({ student: { id: s.id, name: s.name, email: s.email, active: s.active, created_at: s.created_at, last_seen: s.last_seen, beta: !!s.beta_link_id, practice: !!(user.practice_owner && s.practice_owner === user.practice_owner), faaResult: s.faa_result || null, faaResultAt: s.faa_result_at || null }, progress: pr, tasks: TASKS, weak, now: now(),
       access: { ...acc2, reviewHistory: allReview, openReactivationCode: openCode || null } });
+  }
+  /* training records (src/record.js), kept like a part 141 school's under 14 CFR 141.101 */
+  if ((mm = p.match(/^\/students\/(\d+)\/record(\.pdf)?$/)) && m === 'GET') {
+    if (!isStaff(user)) fail(403, 'Only instructors can open training records.');
+    const s2 = await studentFor(env, user, +mm[1]), rec = await buildRecord(env, s2.id, TASKS, PRACTICE_TESTS);
+    if (!mm[2]) return json({ record: rec });
+    return pdfResponse(await buildRecordPdf(env, rec), `training-record-${s2.id}.pdf`, url.searchParams.get('download') !== '1');
+  }
+  if ((mm = p.match(/^\/students\/(\d+)\/record-status$/)) && m === 'POST') {
+    if (user.role !== 'super') fail(403, 'Only the chief (super) instructor certifies training records.');
+    const s2 = await studentFor(env, user, +mm[1]), b = await body(req);
+    const status = ['enrolled', 'graduated', 'terminated', 'transferred'].includes(b.status) ? b.status : null;
+    const note = String(b.note || '').trim().slice(0, 300) || null;
+    await env.DB.prepare('UPDATE users SET record_status=?, record_status_at=?, record_note=?, record_certified_by=?, record_certified_at=? WHERE id=?')
+      .bind(status === 'enrolled' ? null : status, status && status !== 'enrolled' ? now() : null, note, b.certify && status !== 'enrolled' ? user.name : null, b.certify && status !== 'enrolled' ? now() : null, s2.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/records/export.csv' && m === 'GET') {
+    if (user.role !== 'super' || user.practice_owner) fail(403, 'Only the super instructor can export all records.');
+    const ids = (await env.DB.prepare(`SELECT id FROM users WHERE role='student' AND practice_owner IS NULL ORDER BY id`).all()).results;
+    const recs = []; for (const r of ids) recs.push(await buildRecord(env, r.id, TASKS, PRACTICE_TESTS));
+    return new Response('﻿' + recordsCsv(env, recs), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="training-records-${todayYmd(env)}.csv"`, 'cache-control': 'no-store' } });
   }
   if ((mm = p.match(/^\/students\/(\d+)\/certificate$/)) && m === 'GET') {
     const s = await studentFor(env, user, +mm[1]);

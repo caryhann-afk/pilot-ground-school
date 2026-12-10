@@ -25,6 +25,15 @@ The student confirms their legal name, and the page shows the date, the instruct
 
 The signature is encrypted with AES-GCM using the `SIGNATURE_KEY` Worker secret (32 random bytes, base64) before it goes in D1, is never sent to a browser, and is decrypted only to draw it on an endorsement PDF. Saving or deleting it needs the password. Endorsements stay off for students until the certificate number, date, signature, and key are all in place and they are turned on. Practice students get SAMPLE pages with a made-up instructor.
 
+## Training records (14 CFR 141.101 style)
+
+Every student has a permanent training record (`src/record.js`, migration 0033), kept the way a part 141 school must: the enrollment date; a dated, chronological log of study sessions (time per subject per day), lessons completed, and every quiz and practice exam with its grade; the completion certificate (graduation), endorsements, and the FAA result the student reported; and the status (enrolled, graduated, terminated, transferred) certified by the chief instructor. Records are never deleted.
+
+- **Study time:** counted in 30-second steps while a lesson, quiz, exam, or flashcard screen is open, visible, and used in the last 2 minutes (`study_time`, capped at 16 hours a day per subject).
+- **Staff:** Manage > Students > a student > **Training record**: summary, PDF, and (super instructor) status, note, and certification.
+- **All records:** Manage > Students > **Export all training records (CSV)**, one row per log entry.
+- **Students:** Account > **Your training record** (141.101(e): a copy on request).
+
 ## Roadmap
 
 1. Finish Area I (C Weather, D Cross-Country, F Performance, G Systems, H Human Factors), then Areas II–XII.

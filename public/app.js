@@ -3273,6 +3273,38 @@ async function vEndorse() {
     try { await api('/endorse/revoke', { body: { no: b.dataset.revoke, note } }); vEndorse(); } catch (err) { alert(err.message); } });
 }
 
+
+// Training record for one student (staff): a part 141 style record with study time, the log, and the chief instructor's certification.
+async function recordPanel(id) {
+  let d; try { d = (await api(`/students/${id}/record`)).record; } catch { return; }
+  const sup = staffRole() === 'super', st = ['enrolled', 'graduated', 'terminated', 'transferred'];
+  const html = `<section class="panel" id="rec-panel" style="margin-top:18px"><h2>Training record</h2>
+    <p class="muted" style="font-size:14.5px;margin-top:0">Kept the way a part 141 school must keep one (14 CFR 141.101): enrollment date, a dated log of study time, subjects, and tests with grades, and graduation, termination, or transfer certified by the chief instructor. Records are never deleted.</p>
+    <div class="refgrid" style="margin:10px 0"><div class="refcard"><span class="n">${esc(d.status[0].toUpperCase() + d.status.slice(1))}</span><span class="l">Status${d.statusAt ? ' since ' + fmtDate(d.statusAt) : ''}</span></div>
+      <div class="refcard"><span class="n">${fmtDate(d.student.enrolledAt)}</span><span class="l">Enrolled</span></div>
+      <div class="refcard"><span class="n">${Math.floor(d.totalSeconds / 3600)}:${String(Math.round(d.totalSeconds / 60) % 60).padStart(2, '0')}</span><span class="l">Ground training time (h:mm)</span></div>
+      <div class="refcard"><span class="n">${d.log.length}</span><span class="l">Log entries</span></div></div>
+    <p style="margin:0 0 12px">${d.certifiedBy ? `<b>Certified</b> by ${esc(d.certifiedBy)} on ${fmtDate(d.certifiedAt)}.` : '<span class="muted">Not certified yet.</span>'}</p>
+    <span class="row" style="gap:8px"><a class="btn primary" href="/api/students/${id}/record.pdf" target="_blank" rel="noopener">View record (PDF)</a><a class="btn" href="/api/students/${id}/record.pdf?download=1" download>Download</a></span>
+    ${sup ? `<form id="rec-f" novalidate style="margin-top:16px"><div class="field"><label for="rec-st">Status</label><select id="rec-st">${st.map(x => `<option value="${x}"${d.status === x ? ' selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></div>
+      <div class="field"><label for="rec-note">Note (optional, printed on the record)</label><input id="rec-note" maxlength="300" value="${esc(d.note || '')}"></div>
+      <label class="check"><input type="checkbox" id="rec-cert"${d.certifiedBy ? ' checked' : ''}> <span>As chief instructor, I certify this record is true and correct</span></label>
+      <div id="rec-msg"></div><button class="btn" type="submit">Save status</button></form>` : ''}</section>`;
+  app.insertAdjacentHTML('beforeend', html);
+  const f = $('rec-f'); if (f) f.onsubmit = async e => { e.preventDefault();
+    try { await api(`/students/${id}/record-status`, { body: { status: $('rec-st').value, note: $('rec-note').value, certify: $('rec-cert').checked } }); $('rec-panel').remove(); recordPanel(id); }
+    catch (err) { errorBox($('rec-msg'), err.message); } };
+}
+// Study time for the training record: every 30 seconds while a study screen is open, visible, and in use
+// (a tap, key, or scroll in the last 2 minutes), add 30 seconds to that subject for today.
+let lastActive = Date.now();
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (!ME || !ME.user || ME.user.role !== 'student' || document.visibilityState !== 'visible' || Date.now() - lastActive > 120000 || !S) return;
+  const v = S.view, subject = (v === 'lesson' || v === 'deep') ? S.task : v === 'quiz' && S.scope === 'task' ? S.id : ['examrun', 'exam', 'results'].includes(v) ? 'exam' : v === 'cards' ? 'cards' : v === 'intro' ? 'intro' : v === 'review' || (v === 'quiz') ? 'review' : null;
+  if (subject) api('/study/time', { body: { subject, seconds: 30 } }).catch(() => {});
+}, 30000);
+
 /* ---------------- ACCOUNT ---------------- */
 function vAccount() {
   const noPw = !!ME.user.beta;   // beta testers get in through their link, not a password
@@ -3294,6 +3326,7 @@ function vAccount() {
       } catch (err) { errorBox($('rs-msg'), err.message); }
     };
   }
+  if (isStudent()) app.querySelector('section.auth').insertAdjacentHTML('beforeend', `<section class="panel" style="margin-top:20px"><h2>Your training record</h2><p class="muted" style="font-size:14.5px">Your enrollment date, study time by subject, every quiz and practice exam with its grade, and your certificate and endorsements, on one dated record.</p><span class="row" style="gap:8px"><a class="btn primary" href="/api/my-record.pdf" target="_blank" rel="noopener">View my training record</a><a class="btn" href="/api/my-record.pdf?download=1" download>Download</a></span></section>`);
   $('pwf').onsubmit = async e => { e.preventDefault(); const m = $('p-msg');
     if ($('p-new').value !== $('p-new2').value) return errorBox(m, 'The new passwords do not match.');
     try { await api('/password', { body: { current: $('p-cur').value, next: $('p-new').value } }); m.innerHTML = '<div class="msg ok">Password updated.</div>'; $('pwf').reset(); } catch (err) { errorBox(m, err.message); } };
@@ -3324,7 +3357,7 @@ async function vStudents() {
   <div class="stats" style="margin-top:18px;max-width:520px"><div><span class="n">${total}</span><span class="l">Active students</span></div><div><span class="n">${d.students.filter(s => s.eligible && !s.certificate && !s.beta_link_id).length}</span><span class="l">Ready for certificate</span></div><div><span class="n">${done}</span><span class="l">Certificates issued</span></div></div>
   ${inTestMode() ? `<form class="panel" id="prf" novalidate><h3>Add a practice student</h3><p class="muted" style="margin:0 0 10px;font-size:14.5px">A practice student is a fake student account that only you can see. Open it to use the course exactly as a student would: lessons, quizzes, practice exams, the FAA test &amp; IACRA guide, expiring access, reactivation codes, FAA test report codes, and a sample certificate.</p>
     <div class="row" style="gap:10px;align-items:flex-end"><div class="field" style="flex:1 1 220px;margin:0"><label for="pr-name">Name to print on the sample certificate</label><input id="pr-name" maxlength="80" placeholder="Practice Student"></div><button class="btn primary" type="submit">Add practice student</button></div><div id="pr-msg"></div></form>` : ''}
-  <div class="toolbar"><input type="search" id="sfilter" placeholder="Search by name or email" aria-label="Search students"><div class="row" style="gap:8px"><a class="btn" href="/api/certificate/sample" target="_blank" rel="noopener">View a sample certificate</a><button class="btn" type="button" data-print="/api/certificate/sample">Print sample</button><button class="btn" type="button" id="newcode">Create invite codes</button></div></div>
+  <div class="toolbar"><input type="search" id="sfilter" placeholder="Search by name or email" aria-label="Search students"><div class="row" style="gap:8px">${sup && !inTestMode() ? '<a class="btn" href="/api/records/export.csv" download>Export all training records (CSV)</a>' : ''}<a class="btn" href="/api/certificate/sample" target="_blank" rel="noopener">View a sample certificate</a><button class="btn" type="button" data-print="/api/certificate/sample">Print sample</button><button class="btn" type="button" id="newcode">Create invite codes</button></div></div>
   ${d.students.length ? `<div class="table-wrap"><table class="dtable stack"><thead><tr><th>Student</th>${sup ? '<th>Instructor</th>' : ''}<th>Lessons</th><th>Task quizzes</th><th>Best full exam</th><th>Status</th><th>Last active</th></tr></thead><tbody id="stbody"></tbody></table></div>`
     : `<div class="empty" style="margin-top:12px">No students yet. Create an invite code and give it to a student. They use it on the sign-in page under "I have an invite code."</div>`}`;
   if (d.students.length) { draw(''); $('sfilter').oninput = e => draw(e.target.value); }
@@ -3370,6 +3403,7 @@ async function vStudent() {
   <div class="grid2"><div class="panel"><h3>Practice exams</h3>${pr.exams.length ? `<div class="table-wrap" style="margin:0"><table class="dtable"><thead><tr><th>Date</th><th>Exam</th><th>Score</th></tr></thead><tbody>${pr.exams.map(e => `<tr><td>${fmtDate(e.finished_at)}</td><td>${examName(e)}</td><td><span class="chip ${e.pct >= 70 ? 'good' : 'bad'}">${e.pct}%</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No exams yet.</p>'}</div>
   <div class="panel"><h3>Most-missed knowledge elements</h3>${d.weak.length ? `<div class="codelist">${d.weak.map(w => `<button type="button" data-t="${w.c.split('.').slice(1, 3).join('.')}"><span class="kc">${w.c} ×${w.n}</span><span class="kt">${esc(w.k)}</span></button>`).join('')}</div>` : '<p class="muted">Nothing missed yet.</p>'}</div></div>`;
   $('back').onclick = () => go('students');
+  recordPanel(S.id);
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('lesson', { task: b.dataset.t }));
   bindCertButtons();
   if ($('pt-open')) $('pt-open').onclick = () => openPractice(s.id).catch(err => errorBox($('ptmsg'), err.message));
