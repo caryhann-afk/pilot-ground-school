@@ -1,0 +1,70 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Internal Cloudflare names below are not shown to visitors on a custom domain. They must match the worker and
+  // database in the Cloudflare account, so change them only together with Cloudflare.
+  "name": "pilot-ground-school",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-15",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/verify/*", "/terms", "/privacy", "/support", "/", "/index.html", "/robots.txt", "/sitemap.xml", "/i/*", "/course-video/*", "/join/*", "/beta/*", "/reset-password/*", "/reactivate/*", "/group-pricing", "/faq", "/guides", "/guides/*"]
+  },
+  // Email from the site (src/mail.js). On the free plan Cloudflare delivers only to addresses verified in Email Routing.
+  "send_email": [{ "name": "EMAIL" }],
+  // A new id on every deploy; used to make browsers fetch the latest app.css and app.js (see seoRoute in src/worker.js).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pilot-ground-school",
+      "database_id": "REPLACE-WITH-D1-DATABASE-ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Shown in the header, on certificates, and on the verification page.
+    "SCHOOL_NAME": "Private Pilot Ground School",
+    // The public address search engines should list. Other addresses (like the workers.dev one) tell search engines not to index.
+    "SITE_URL": "",
+    // Name of the business that runs the site, used in the Terms of Use. If the business is registered
+    // (for example as an LLC), put its exact legal name here.
+    "OPERATOR_NAME": "Private Pilot Ground School",
+    // State whose law governs the Terms of Use.
+    "GOVERNING_STATE": "Tennessee",
+    // Optional contact email shown on the Terms page. Leave blank to hide it.
+    "CONTACT_EMAIL": "",
+    // Time zone used for dates printed on certificates.
+    "TIMEZONE": "America/New_York",
+    // Course sales through Stripe Managed Payments (Stripe is the merchant of record and handles sales tax).
+    // "test": nothing is shown to the public; the super instructor can preview the whole flow with Stripe test cards
+    // (Manage > Purchases), and only test orders can be claimed. "live": the start page shows the Buy button, and
+    // only real orders can be claimed (needs a live secret key). "off": sales are disabled.
+    "PAYMENTS_MODE": "test",
+    // The Stripe price for one course seat (Stripe > Product catalog > the course > the price's ID, price_...).
+    "STRIPE_PRICE_ID": "",
+    // Price shown on the start page next to the Buy button. Stripe's checkout shows the real price plus any sales tax.
+    "COURSE_PRICE": "$59",
+    // Avalara 1099 & W-9 (instructor W-9s and Forms 1099-NEC). "sandbox" while testing, "production" when live.
+    // Site email (Cloudflare). The sending address must be on a domain with Email Routing turned on.
+    "EMAIL_FROM": "",
+    "EMAIL_FROM_NAME": "Private Pilot Ground School",
+    // "true" only after moving to the Workers Paid plan and setting up Cloudflare Email Sending: then the site can also
+    // email students and visitors. "false": alerts go only to staff with verified addresses.
+    "EMAIL_ANYONE": "false",
+    // Cloudflare account id, so staff can verify their alert address themselves (with the CF_EMAIL_TOKEN secret).
+    "CF_ACCOUNT_ID": "",
+    "AVALARA_ENV": "sandbox",
+    // Avalara's id for your business as the W-9 requester (Avalara 1099 & W-9 > Companies), and as the 1099 issuer.
+    "AVALARA_COMPANY_ID": "",
+    "AVALARA_ISSUER_ID": ""
+  }
+  // Secrets (set in Cloudflare > Workers > pilot-ground-school > Settings > Variables and Secrets, never in this file):
+  //   SETUP_TOKEN: one-time token used to create the super instructor account.
+  //   STRIPE_SECRET_KEY: a Stripe restricted key (rk_test_... while testing, rk_live_... when live) with write access
+  //     to Checkout Sessions.
+  //   STRIPE_WEBHOOK_SECRET: the signing secret (whsec_...) of the Stripe webhook that points at /api/webhooks/stripe.
+  //   AVALARA_1099_TOKEN: the Avalara 1099 & W-9 API bearer token.
+  //   CF_EMAIL_TOKEN: a Cloudflare API token with Email Routing Addresses: Edit, so staff can verify their alert address.
+}

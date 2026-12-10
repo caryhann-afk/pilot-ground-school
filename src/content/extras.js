@@ -1,0 +1,85 @@
+// Lesson add-ons that make each lesson easier to remember. Keyed by ACS task id.
+//   about: what the lesson covers and why it matters (screen 1).
+//   job:   a real situation at the top of the lesson; the answer is revealed at the end.
+//   bl:    one "bottom line" per section, in the same order as the lesson's <h3> headings.
+//   hooks: memory aids, keyed by section index (0 = first heading).
+//   dia / tools / games: optional app-drawn pieces (see DIAGRAMS, TOOLS, and bindGame in public/app.js).
+//   checkQ: { sectionIdx: questionNumber } pins a section's Check yourself question (otherwise picked by ACS code).
+//   steps: true shows the lesson one section per screen with Next and Back.
+//   traps: where test questions commonly trip people up.
+//   take:  three things to remember, shown before the quiz button.
+// Everything here must agree with the lesson text in lessons.js and with 14 CFR.
+export const EXTRAS = {
+'I.A': {
+  steps: true,
+  about: { what: 'What it takes to earn a private pilot certificate, how to stay legal to carry passengers, what a private pilot may and may not do, medical certificates and BasicMed, and the documents you carry.',
+    why: 'These are the rules you apply every time you decide whether you are legal to fly a trip. The knowledge test asks about the numbers (ages, hours, days, months), and so will the examiner.' },
+  job: { set: 'You got your third-class medical at 38. You are now 41, it has been 50 months, your flight review was 20 months ago, and your last three landings were 75 days ago, all touch-and-goes in daylight. A friend asks you to fly her to dinner tonight and offers to pay for all the fuel.',
+    ask: 'Can you take her, at night, and let her pay for the fuel?',
+    ans: 'Your medical is still valid (under 40 on the exam date: 60 calendar months), and your flight review is current. But you are not night current for passengers: that needs 3 takeoffs and landings to a full stop between 1 hour after sunset and 1 hour before sunrise within 90 days. And she may not pay all the fuel: you must pay at least your pro rata share, so you split it in half. Fly it in daylight and split the cost, or get night current first.' },
+  bl: ['Age 17, the knowledge test, 40 hours (20 dual, 10 solo), and the checkride make a private pilot.',
+    'Flight review every 24 calendar months; 3 takeoffs and landings in 90 days to carry passengers, full stop at night and in tailwheels.',
+    'Log what you use for certificates, ratings, flight reviews, and currency; report a move within 30 days.',
+    'No flying for hire. Share costs, but pay at least your pro rata share of fuel, oil, airport fees, and rental.',
+    'Any class of medical works. Under 40 on the exam date: 60 months. 40 or older: 24 months. No flying with a known deficiency, and 8 hours bottle to throttle.',
+    'Carry your pilot certificate, medical (or driver\'s license under BasicMed), and photo ID.',
+    'BasicMed: exam every 48 months, course every 24 calendar months, up to 7 occupants and 12,500 lb, below 18,000 ft and 250 knots, not for hire.',
+    'Legal is not the same as ready: get checked out in unfamiliar airplanes and avionics.'],
+  hooks: { 1: 'Passengers: "3 in 90." Night: "3 full stops, sunset plus one to sunrise minus one."', 4: 'Under 40: 60 months. 40 and up: 24 months, whatever the class, for private privileges.' },
+  traps: ['Night passenger currency uses 1 hour after sunset to 1 hour before sunrise, not civil twilight (that is the definition of night for logging night time).',
+    'The medical duration depends on your age on the exam date, not your age today.',
+    'Cost sharing: the passengers may not pay your share. Equal shares, or you pay more.',
+    'Older questions may quote BasicMed\'s old 6,000 lb limit. The current limit is 12,500 lb and 7 occupants.'],
+  take: ['Flight review: 24 calendar months. Passenger currency: 3 takeoffs and landings in 90 days (full stop at night).',
+    'Private pilots fly for free, but may share costs at no less than their pro rata share.',
+    'Medical for private privileges: 60 months under 40, 24 months at 40 or older; BasicMed is the alternative.'],
+},
+'I.B': {
+  steps: true,
+  about: { what: 'What makes an airplane legal to fly: the documents on board, the inspections in the logbooks, Airworthiness Directives, ferry permits, who is responsible for what, the maintenance you may do yourself, required equipment, and what to do when something is broken.',
+    why: 'As pilot in command you decide whether the airplane is airworthy, even when you rent it. These checks take five minutes in the logbooks and are some of the most tested facts on the knowledge test.' },
+  job: { set: 'You rent a Cessna 172 for a night flight. In the logbooks you find the annual was done 11 months ago and the transponder check 26 months ago. On preflight you find the left position light is out. The flight school has no MEL.',
+    ask: 'Can you make the flight?',
+    ans: 'No. The transponder check is past 24 calendar months, so you may not use the transponder (and you need it in much of the airspace you may fly). And position lights are required for night VFR under 91.205(c), so the burned-out light grounds the airplane for a night flight. A day flight without the transponder would still be limited to airspace that does not require one.' },
+  bl: ['ARROW: airworthiness (displayed), registration, radio license (abroad), operating limitations, weight and balance.',
+    'AV1ATE: annual 12 calendar months, 100-hour if for hire, transponder 24, ELT 12. VOR and altimeter checks matter only for IFR.',
+    'ADs are mandatory; SAIBs are advice.',
+    'A special flight permit lets an airplane that is not airworthy, but safe, fly to get fixed.',
+    'The owner maintains the airplane; the pilot decides whether it is safe to fly.',
+    'Private pilots may do preventive maintenance on their own airplanes and must log it.',
+    'Day VFR: A TOMATO FLAMES. Night VFR adds FLAPS.',
+    'Without an MEL, an inoperative item must be not required by any of four sources, then removed or placarded "Inoperative."',
+    'Standard certificates are white and unlimited; special ones are pink and come with operating limitations.'],
+  hooks: { 1: 'AV1ATE: Annual, VOR, 100-hour, Altimeter, Transponder, ELT.', 6: 'A TOMATO FLAMES for day, FLAPS for night.' },
+  traps: ['The 100-hour inspection applies only for hire (passengers or instruction in the instructor\'s airplane). An annual counts as a 100-hour, not the reverse.',
+    'A clock and an attitude indicator are not on the VFR list; they are IFR equipment.',
+    'A landing light is required at night only when the airplane is operated for hire.',
+    'The airworthiness certificate does not expire; the registration does (7 years).'],
+  take: ['ARROW documents on board; AV1ATE inspections in the logbooks.',
+    'The PIC decides airworthiness before every flight; the owner keeps it maintained.',
+    'Inoperative equipment: MEL if there is one, otherwise 91.213(d) and a placard.'],
+},
+'I.E': {
+  steps: true,
+  about: { what: 'The classes of airspace and what each one requires of a VFR pilot, the VFR weather minimums, speed and equipment rules, how airspace looks on a sectional chart, special use and other airspace, and special VFR.',
+    why: 'Airspace questions are a large share of the knowledge test, and an airspace bust is one of the most common ways pilots get in trouble with the FAA. Once you can read the chart, every cross-country plan gets easier.' },
+  job: { set: 'You plan to fly VFR from a small non-towered airport through the edge of a Class C shelf to land at a Class D airport. The Class D airport reports 900 overcast and 4 miles visibility.',
+    ask: 'What do you need for each piece of airspace, and can you land?',
+    ans: 'For the Class C: two-way radio communication before entering (the controller uses your call sign) plus a Mode C transponder and ADS-B Out. For the Class D: two-way communication with the tower. But you cannot land under basic VFR: the surface area needs a 1,000 ft ceiling and 3 SM ground visibility. You could request special VFR (clear of clouds, 1 SM, during the day), if the tower can approve it.' },
+  bl: ['B needs a clearance; C and D need two-way radio; E and G need nothing for VFR. Class A is IFR only.',
+    'Most controlled airspace below 10,000 ft is 3-152; Class B is 3 SM clear of clouds; daytime low Class G is 1 SM clear of clouds.',
+    '250 knots below 10,000 ft; 200 knots near Class C and D airports and under Class B. Transponder and ADS-B Out in A, B, C, the 30 NM veil, and above 10,000 ft.',
+    'Blue solid B, magenta solid C, blue dashed D, magenta dashed E surface; magenta fade 700 AGL, blue fade 1,200 AGL.',
+    'Prohibited: never. Restricted: only with permission when active. MOA and alert: allowed, with caution.',
+    'TFRs come by NOTAM, so check them every flight. Fly 2,000 ft above parks and refuges.',
+    'Special VFR: you ask, ATC clears, clear of clouds with 1 SM, and at night only with an instrument rating.'],
+  hooks: { 1: '"3-152": 3 miles, 1,000 above, 500 below, 2,000 horizontal.', 3: 'Blue is busier: blue solid (B) and blue dashed (D) mark towered airports.' },
+  traps: ['"Stand by" without your call sign does not establish communication.',
+    'Class D ceilings in boxes are MSL, not AGL. A minus sign means "up to but not including."',
+    'Special VFR is pilot-requested and needs only 1 SM and clear of clouds, but it is not available at airports marked NO SVFR.',
+    'The 30 NM Mode C veil applies even when you stay below the Class B shelves.'],
+  take: ['Know each class\'s entry requirement and its VFR weather minimums.',
+    'Read chart lines and numbers: color and style tell you the class; numbers are hundreds of feet MSL.',
+    'Check NOTAMs for TFRs on every flight.'],
+},
+};
