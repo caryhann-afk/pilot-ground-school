@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "pilot-ground-school",
-      "database_id": "REPLACE-WITH-D1-DATABASE-ID",
+      "database_id": "57d7052f-c46f-4e10-ac26-a1075914d674",
       "migrations_dir": "migrations"
     }
   ],
