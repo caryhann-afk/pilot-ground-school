@@ -1383,3 +1383,10 @@ tr.comm-det td{background:var(--sky)}
 .en-plan{list-style:none;padding:0;margin:10px 0}.en-plan li{display:flex;gap:8px;align-items:baseline;margin:6px 0;font-size:15px}
 .en-form{margin-top:10px}.en-form .check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14.5px}
 .en-more{margin-top:12px}.en-more summary{cursor:pointer;font-weight:600}
+
+/* Certificate and endorsement side by side (stacked on phones) */
+.en-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.en-cell{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.en-cell h4{margin:0 0 8px;font-size:15.5px}.en-cell p{font-size:14px}
+.en-cell .certbtns{flex-wrap:wrap}.en-cell:empty{display:none}
+@media (max-width:760px){.en-pair{grid-template-columns:1fr}}

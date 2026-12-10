@@ -1305,13 +1305,13 @@ function reqCard() {
     ${li(r.exam.met, `Score ${r.exam.min}%+ on a full practice exam`, r.exam.best == null ? '—' : r.exam.best + '%', null)}
   </ul><p class="muted" style="margin:0;font-size:14px">${ME.user.beta ? 'Beta testers' : 'Instructors'} are already certificated pilots, so no course certificate is issued to you. ${r.lessons.met && r.quizzes.met && r.exam.met ? '<b>You have completed every course requirement.</b> ' : ''}Students see their certificate here when they finish. <a href="/api/certificate/sample" target="_blank" rel="noopener">View a sample certificate</a></p>
   <p style="margin:10px 0 0;font-size:14px"><button type="button" class="linkbtn" data-guide>FAA knowledge test guide</button>${ME.user.canReset ? ' · <button type="button" class="linkbtn" id="rq-reset">Reset my progress</button>' : ''}</p></div>`;
-  return `<div class="req"><h3>Certificate requirements</h3><ul>
+  return `<div class="req"><h3>Certificate and endorsement</h3><ul>
     ${li(r.lessons.met, 'Read every lesson', `${r.lessons.done}/${r.lessons.total}`, r.lessons.done / r.lessons.total)}
     ${li(r.quizzes.met, (r.quizzes.min >= 100 ? 'Score 100% on each section quiz' : `Score ${r.quizzes.min}%+ on each section quiz`), `${r.quizzes.done}/${r.quizzes.total}`, r.quizzes.done / r.quizzes.total)}
     ${li(r.exam.met, `Score ${r.exam.min}%+ on a full practice exam`, r.exam.best == null ? '—' : r.exam.best + '%', null)}
     ${li(g.acked, 'Read and acknowledge the FAA knowledge test guide', g.acked ? '✓' : '—', null)}
-  </ul>${(c || ME.progress.eligible) && g.acked ? `${certButtons('mine')}${c ? `<p class="muted" style="font-size:13px;margin:8px 0 0">No. ${esc(c.cert_no)} · issued ${fmtDate(c.issued_at)}</p>` : ''}`
-    : (c || ME.progress.eligible) ? `<p style="margin:0 0 8px;font-size:14.5px"><b>You have met the course requirements.</b> One last step: read how to take the FAA test and apply for your certificate through IACRA, then confirm you have read it. Your certificate appears right after.</p><button class="btn primary" type="button" data-guide>Read the FAA test &amp; IACRA guide</button>` : ''}
+  </ul>${(c || ME.progress.eligible) && g.acked ? `<div class="en-pair"><div class="en-cell"><h4>Course certificate</h4>${certButtons('mine')}${c ? `<p class="muted" style="font-size:13px;margin:8px 0 0">No. ${esc(c.cert_no)} · issued ${fmtDate(c.issued_at)}</p>` : ''}</div><div class="en-cell" id="endorse-box"></div></div>`
+    : (c || ME.progress.eligible) ? `<p style="margin:0 0 8px;font-size:14.5px"><b>You have met the course requirements.</b> One last step: read the FAA knowledge test guide, then confirm you have read it. Your certificate and your knowledge test endorsement appear right after.</p><button class="btn primary" type="button" data-guide>Read the FAA test &amp; IACRA guide</button>` : ''}
   <p style="margin:10px 0 0;font-size:14px"><button type="button" class="linkbtn" data-guide>FAA knowledge test guide${g.acked ? ` (acknowledged ${fmtDate(g.ackAt)})` : ''}</button></p>
   ${isStudent() ? '<p class="access-line">Lifetime course access</p>' : ''}</div>`;
 }
@@ -1395,7 +1395,6 @@ async function vHome() {
   if (isStudent() && accessExpired()) h += expiredPanel();
   if (isStudent() && ME.questions && ME.questions.newAnswers) h += `<section class="review-card"><div><div class="eyebrow">Questions for your instructor</div><h3>Your instructor answered ${ME.questions.newAnswers} question${ME.questions.newAnswers > 1 ? 's' : ''}</h3><p class="muted">Open the section to read the answer.</p></div><div class="row" id="qa-links"></div></section>`;
   h += `<section class="home-req home-req-top">${reqCard()}</section>`;   // course progress first, right under the welcome
-  if (isStudent()) h += '<div id="endorse-box"></div>';
   h += `<section class="tiles-area"><div class="ta-head"><h2><span>Before you start</span> Orientation</h2></div><div class="tiles">
     <button class="ltile${introDone ? ' done' : !nDone ? ' next' : ''}" type="button" id="to-intro">${introDone ? '<span class="lt-badge ok" aria-hidden="true">✓</span>' : ''}<svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path class="ic-a" d="M30 18l-4 8-8 4 4-8z"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4"/></svg>
       <span class="lt-t">How this course works</span><span class="lt-n">Lesson 00</span>${introDone ? '<span class="lt-st ok">Done</span>' : !nDone ? '<span class="lt-st go">Start here</span>' : '<span class="lt-st">3 minutes</span>'}</button></div></section>`;
@@ -3211,8 +3210,8 @@ async function loadEndorseCard() {
     : `<p class="muted">${esc(it.why)}</p>${plan}${k === 'retest' && it.state === 'locked' && !(it.plan || []).length ? '<button class="btn" type="button" id="en-codes">Enter my test report codes</button>' : ''}`;
   const others = (d.list || []).filter(e => e.end_no !== it.endNo);
   const more = others.length ? `<details class="en-more"><summary>Your other endorsements (${others.length})</summary>${others.map(e => `<div class="en-row"><p style="margin:8px 0 6px"><b>${e.kind === 'retest' ? 'Retest' : 'Knowledge test'}</b> · ${fmtDate(e.issued_at)} · No. ${esc(e.end_no)}${e.revoked_at ? ' · <span class="chip bad">Revoked</span>' : ''}</p>${endButtons(e.end_no)}</div>`).join('')}</details>` : '';
-  box.innerHTML = `<section class="review-card en-card${it.state === 'issued' ? ' passed' : ''}"><div style="flex:1"><div class="eyebrow">FAA knowledge test</div><h3>${title}</h3>${body}${more}
-    ${d.practice ? '<p class="muted" style="font-size:13px">Practice student: you get a SAMPLE endorsement with a made-up instructor.</p>' : ''}</div></section>`;
+  box.innerHTML = `<div><h4>${title}</h4>${body}${more}
+    ${d.practice ? '<p class="muted" style="font-size:13px">Practice student: you get a SAMPLE endorsement with a made-up instructor.</p>' : ''}</div>`;
   bindCertButtons(box);
   if ($('en-codes')) $('en-codes').onclick = () => go('review');
   const f = $('en-form'); if (!f) return;
