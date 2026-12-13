@@ -6,13 +6,15 @@ The brand name is not chosen yet. Until it is, the site shows **Private Pilot Gr
 
 ## Course content
 
-- **Standard:** FAA-S-ACS-6C, Private Pilot for Airplane Category ACS (effective May 31, 2024). `src/content/acs.js` holds every airplane single-engine land task with its knowledge (K) and risk management (R) elements, generated from the FAA PDF. Seaplane and multiengine tasks are left out.
-- **ACS codes** use the `PA` prefix (`PA.I.C.K2a`), the same codes the FAA prints on the knowledge test report. `ACS_PREFIX` is in `src/config.js`; review plans accept K and R codes.
-- **Lessons** (`src/content/lessons.js`): one per ACS task. A lesson appears in the course as soon as it has a body there, so the course grows in ACS order. Written so far: I.A Pilot Qualifications, I.B Airworthiness Requirements, I.E National Airspace System.
-- **Add-ons** per lesson: `extras.js` (about, opening job, bottom lines, memory hooks, test traps, three things to remember), `flashcards.js`, `deep.js` (deep dives after practice exams).
-- **Questions:** `questions.js` and `figure-questions.js` (FAA-CT-8080-2H testing supplement figures). `a[0]` is always correct; `n` is permanent. Each lesson needs at least one question per section (for its Check yourself) and about 10 or more in all.
-- **Exam rules** (`src/config.js`): full practice exam 60 questions in 150 minutes, like the PAR test; short exam 20 questions. The FAA does not publish PAR area weights, so `EXAM.full.counts` weights areas by how much of the ACS each covers (Area I heaviest).
-- **Sample test and fixed practice tests** (`SAMPLE_TEST`, `PRACTICE_TESTS`) are empty until the question bank covers every area. The start page hides the sample test while it is empty.
+- **Standard:** FAA-S-ACS-6C, Private Pilot for Airplane Category ACS (effective May 31, 2024). `src/content/acs.js` holds every airplane single-engine land task with its knowledge (K) and risk management (R) elements, generated from the FAA PDF.
+- **Ground school plan** (`src/content/plan.js`): 15 ground lessons (G1–G15) in the order a student meets them in flight training, in two stages (Stage 1: basics through first solo; Stage 2: solo, navigation, cross-country, night). Each lesson lists the ACS elements it covers and its planned hours. **Every ACS element must belong to exactly one lesson**; the site refuses to start otherwise, so the course always fulfills the whole ACS.
+- **ACS codes** use the `PA` prefix (`PA.I.C.K2a`). Questions are coded to ACS elements; `lessonOfCode()` (lessons.js) finds the lesson that teaches a code, so review plans from FAA test reports still work. Practice exams are weighted by ACS area, like the FAA test.
+- **Lessons** (`src/content/lessons.js`, keyed G1…): a lesson appears once it has a body. Section headings tag ACS elements as `<span class="code">I.A.K1</span>`. Written so far: G1 How an Airplane Flies, G4 Pilot Qualifications and Collision Avoidance, G8 Regulations, Publications, and Airworthiness (I.B so far), G11 Airspace and ATC Services (I.E so far).
+- **Stage knowledge reviews:** the quiz at the end of each stage on the Study page draws from that stage's open lessons.
+- **Add-ons** per lesson: `extras.js`, `flashcards.js`, `deep.js`, keyed by lesson id.
+- **Diagrams** are drawn in SVG inside the lesson text (`<figure class="ldia">`, styles in app.css).
+- **Questions:** `questions.js` and `figure-questions.js`. `a[0]` is always correct; `n` is permanent.
+- **Exam rules** (`src/config.js`): 60 questions in 150 minutes; 20-question short exam.
 
 ## Knowledge test endorsements
 

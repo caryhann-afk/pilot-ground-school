@@ -6,7 +6,14 @@ const promoVideo = (name, label) => `<figure class="lvid"><video controls playsi
 const LET = 'ABC';
 const $ = id => document.getElementById(id);
 
-let CONFIG = null, ME = null, LESSONS = null, TASKS = [], KTEXT = {}, AREA_OF = {};
+let CONFIG = null, ME = null, LESSONS = null, TASKS = [], KTEXT = {}, AREA_OF = {}, LESSON_OF = {};
+// Lesson (G1 …) that teaches an ACS code: an element ('PA.I.A.K1'), or a task or area (the lesson with most of it).
+function lessonOf(code) {
+  const c = String(code).replace(/^PA\./, ''); if (LESSON_OF[c]) return LESSON_OF[c];
+  const n = {}; for (const [el, l] of Object.entries(LESSON_OF)) if (el.startsWith(c + '.')) n[l] = (n[l] || 0) + 1;
+  const best = Object.entries(n).sort((x, y) => y[1] - x[1])[0]; return best ? best[0] : '';
+}
+const lessonNo = id => { const t = TASKS.find(x => x.id === id); return t ? 'Lesson ' + t.num : id; };
 let S = { view: 'home' };
 let timerId = null, saveTimer = null, clockOffset = 0;
 
@@ -110,7 +117,8 @@ async function refreshMe() { ME = await api('/me'); }
 async function loadLessons() {
   LESSONS = await api('/lessons');
   TASKS = []; KTEXT = {}; AREA_OF = {};
-  LESSONS.areas.forEach(a => a.tasks.forEach(t => { TASKS.push(t); AREA_OF[t.id] = a; t.k.forEach(k => KTEXT['PA.' + t.id + '.' + k[0]] = k[1]); }));
+  LESSON_OF = {};
+  LESSONS.areas.forEach(a => a.tasks.forEach(t => { TASKS.push(t); AREA_OF[t.id] = a; t.k.forEach(k => { KTEXT['PA.' + k[0]] = k[1]; LESSON_OF[k[0]] = t.id; }); }));
 }
 const isStudent = () => ME.user.role === 'student';
 // Test mode run by the super instructor (all three profiles) rather than by a beta tester (student and instructor only).
@@ -472,11 +480,11 @@ function showLanding() {
       </div>
       <div class="lh-art" aria-hidden="true">${landingChart()}</div>
     </div>
-    <div class="lstats">${stat(n.lessons, 'lessons, one per ACS task')}${stat(n.questions, 'practice questions')}${stat(n.flashcards, 'flashcards')}<div class="lstat"><b>60</b><span>question timed practice exams, like the FAA PAR test</span></div><div class="lstat"><b>∞</b><span>access that doesn’t expire</span></div></div>
+    <div class="lstats">${stat(n.lessons, 'ground lessons, in the order you fly')}${stat(n.questions, 'practice questions')}${stat(n.flashcards, 'flashcards')}<div class="lstat"><b>60</b><span>question timed practice exams, like the FAA PAR test</span></div><div class="lstat"><b>∞</b><span>access that doesn’t expire</span></div></div>
 
     <h2 class="land-h2" id="l-tour">What studying here looks like</h2>
     <section class="lstand"><div class="lstand-grid">
-      <div class="lstand-card"><h3>Lessons built to stick</h3><p>One lesson for each task in the Private Pilot ACS. Each starts with a real situation to think through, gives the bottom line of every section, and ends with the common test traps and three things to remember.</p></div>
+      <div class="lstand-card"><h3>Lessons built to stick</h3><p>Ground lessons in the order you fly, covering every element of the Private Pilot ACS. Each starts with a real situation to think through, gives the bottom line of every section, and ends with the common test traps and three things to remember.</p></div>
       <div class="lstand-card"><h3>Check yourself as you go</h3><p>A quick question ends every screen, with the explanation and the regulation behind the answer. A section quiz confirms you have it before the next lesson opens.</p></div>
       <div class="lstand-card"><h3>Flashcards for every lesson</h3><p>The numbers, definitions, and memory aids (ARROW, AV1ATE, A TOMATO FLAMES), one deck per lesson. Mark each card and review just the ones you are still learning.</p></div>
       <div class="lstand-card"><h3>Practice exams that read like your test report</h3><p>60 questions in 2.5 hours, new questions each time. Every result lists the ACS codes behind your misses, each linked to its lesson.</p></div>
@@ -1359,23 +1367,23 @@ async function downloadCert(btn) {
 }
 // Line icons for the lesson tiles (drawn for this course). Stroke uses currentColor; .ic-a parts take the accent color.
 const LESSON_ICONS = {
-  'I.A': '<path d="M6 12c6-3 12-3 18 1 6-4 12-4 18-1v24c-6-3-12-3-18 1-6-4-12-4-18-1z"/><path d="M24 13v24"/><path class="ic-a" d="M11 19h8M11 24h8M29 19h8M29 24h8"/>',
-  'I.B': '<path d="M6 40h36"/><path class="ic-a" d="M10 14h28" stroke-dasharray="3 3"/><circle cx="24" cy="26" r="3"/><path d="M14 22h7M27 22h7M14 22l-2-3M34 22l2-3"/><path d="M24 29v6"/><path class="ic-a" d="M40 18v-8M37 13l3-3 3 3"/>',
-  'I.C': '<rect x="6" y="11" width="36" height="26" rx="3"/><circle class="ic-a" cx="16" cy="22" r="4"/><path class="ic-a" d="M10 32c1-4 11-4 12 0"/><path d="M27 19h10M27 24h10M27 29h6"/>',
-  'I.D': '<path d="M12 6h18l8 8v28H12z"/><path d="M30 6v8h8"/><path d="M17 20h14M17 25h10"/><path class="ic-a" d="M18 33l4 4 8-8"/>',
-  'I.E': '<circle cx="12" cy="31" r="4"/><circle cx="24" cy="29" r="4"/><circle cx="36" cy="31" r="4"/><path d="M5 42c1-5 13-5 14 0M17 41c1-6 13-6 14 0M29 42c1-5 13-5 14 0"/><path class="ic-a" d="M17 10h14M24 10v5M15 7l4 3M33 7l-4 3"/><rect class="ic-a" x="21" y="12" width="6" height="4" rx="1"/>',
-  'I.F': '<path d="M15 24h18M15 24l-3-4M33 24l3-4"/><rect x="20" y="22" width="8" height="6" rx="2"/><path class="ic-a" d="M9 15c-4 5-4 13 0 18M39 15c4 5 4 13 0 18M14 18c-2 3-2 9 0 12M34 18c2 3 2 9 0 12"/>',
-  'II.A': '<path d="M8 16l16-7 16 7-16 7z"/><path class="ic-a" d="M8 24l16 7 16-7"/><path d="M8 32l16 7 16-7"/>',
-  'II.B': '<path d="M6 12l11-4 14 4 11-4v28l-11 4-14-4-11 4z"/><path d="M17 8v28M31 12v28"/><path class="ic-a" d="M24 30s-6-6-6-10a6 6 0 0 1 12 0c0 4-6 10-6 10z"/>',
-  'III.A': '<path d="M14 30h-1a7 7 0 1 1 2-13.7A10 10 0 0 1 34 18a6 6 0 0 1 1 12"/><rect class="ic-a" x="20" y="26" width="16" height="16" rx="2"/><path class="ic-a" d="M24 31h8M24 36h6"/>',
-  'III.B': '<path d="M14 28h-1a7 7 0 1 1 2-13.7A10 10 0 0 1 34 16a6 6 0 0 1 1 12h-6"/><path class="ic-a" d="M25 24l-5 9h7l-4 9"/><path d="M6 34h8M4 39h8"/>',
-  'IV.A': '<path d="M24 8v32M14 40h20"/><path d="M10 14h28"/><path class="ic-a" d="M10 14l-5 12h10zM38 14l-5 12h10z"/><path class="ic-a" d="M5 26a5 3 0 0 0 10 0M33 26a5 3 0 0 0 10 0"/>',
-  'V.A': '<rect x="15" y="14" width="18" height="28" rx="3"/><path d="M28 14V5"/><rect class="ic-a" x="19" y="18" width="10" height="7" rx="1"/><path d="M20 31h2M26 31h2M20 36h2M26 36h2"/>',
-  'V.B': '<path d="M18 42l4-30h4l4 30z"/><path class="ic-a" d="M24 18v4M24 27v4M24 36v3"/><path d="M8 42V10"/><path class="ic-a" d="M8 11l12 3-12 4z"/>',
-  'V.C': '<path d="M24 7L4 41h40z"/><path class="ic-a" d="M24 19v11"/><circle class="ic-a" cx="24" cy="35" r="1.3"/>',
-  'V.D': '<path d="M24 6v36"/><path d="M24 11h14l4 4-4 4H24"/><path class="ic-a" d="M24 23H10l-4 4 4 4h14"/><path d="M17 42h14"/>',
-  'V.E': '<path d="M4 24s7-12 20-12 20 12 20 12-7 12-20 12S4 24 4 24z"/><circle class="ic-a" cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="2"/>',
-  'V.F': '<path d="M30 8a8 8 0 0 0-9 11L8 32a3.5 3.5 0 0 0 5 5l13-13a8 8 0 0 0 11-9l-5 5-4-1-1-4z"/><circle class="ic-a" cx="11" cy="34" r="1.5"/>',
+  'G4': '<path d="M6 12c6-3 12-3 18 1 6-4 12-4 18-1v24c-6-3-12-3-18 1-6-4-12-4-18-1z"/><path d="M24 13v24"/><path class="ic-a" d="M11 19h8M11 24h8M29 19h8M29 24h8"/>',
+  'G8': '<path d="M6 40h36"/><path class="ic-a" d="M10 14h28" stroke-dasharray="3 3"/><circle cx="24" cy="26" r="3"/><path d="M14 22h7M27 22h7M14 22l-2-3M34 22l2-3"/><path d="M24 29v6"/><path class="ic-a" d="M40 18v-8M37 13l3-3 3 3"/>',
+  'G12': '<rect x="6" y="11" width="36" height="26" rx="3"/><circle class="ic-a" cx="16" cy="22" r="4"/><path class="ic-a" d="M10 32c1-4 11-4 12 0"/><path d="M27 19h10M27 24h10M27 29h6"/>',
+  'G14': '<path d="M12 6h18l8 8v28H12z"/><path d="M30 6v8h8"/><path d="M17 20h14M17 25h10"/><path class="ic-a" d="M18 33l4 4 8-8"/>',
+  'G11': '<circle cx="12" cy="31" r="4"/><circle cx="24" cy="29" r="4"/><circle cx="36" cy="31" r="4"/><path d="M5 42c1-5 13-5 14 0M17 41c1-6 13-6 14 0M29 42c1-5 13-5 14 0"/><path class="ic-a" d="M17 10h14M24 10v5M15 7l4 3M33 7l-4 3"/><rect class="ic-a" x="21" y="12" width="6" height="4" rx="1"/>',
+  'G7': '<path d="M15 24h18M15 24l-3-4M33 24l3-4"/><rect x="20" y="22" width="8" height="6" rx="2"/><path class="ic-a" d="M9 15c-4 5-4 13 0 18M39 15c4 5 4 13 0 18M14 18c-2 3-2 9 0 12M34 18c2 3 2 9 0 12"/>',
+  'G2': '<path d="M8 16l16-7 16 7-16 7z"/><path class="ic-a" d="M8 24l16 7 16-7"/><path d="M8 32l16 7 16-7"/>',
+  'G13': '<path d="M6 12l11-4 14 4 11-4v28l-11 4-14-4-11 4z"/><path d="M17 8v28M31 12v28"/><path class="ic-a" d="M24 30s-6-6-6-10a6 6 0 0 1 12 0c0 4-6 10-6 10z"/>',
+  'G3': '<path d="M14 30h-1a7 7 0 1 1 2-13.7A10 10 0 0 1 34 18a6 6 0 0 1 1 12"/><rect class="ic-a" x="20" y="26" width="16" height="16" rx="2"/><path class="ic-a" d="M24 31h8M24 36h6"/>',
+  'G1': '<path d="M14 28h-1a7 7 0 1 1 2-13.7A10 10 0 0 1 34 16a6 6 0 0 1 1 12h-6"/><path class="ic-a" d="M25 24l-5 9h7l-4 9"/><path d="M6 34h8M4 39h8"/>',
+  'G10': '<path d="M24 8v32M14 40h20"/><path d="M10 14h28"/><path class="ic-a" d="M10 14l-5 12h10zM38 14l-5 12h10z"/><path class="ic-a" d="M5 26a5 3 0 0 0 10 0M33 26a5 3 0 0 0 10 0"/>',
+  'G6': '<rect x="15" y="14" width="18" height="28" rx="3"/><path d="M28 14V5"/><rect class="ic-a" x="19" y="18" width="10" height="7" rx="1"/><path d="M20 31h2M26 31h2M20 36h2M26 36h2"/>',
+  'G5': '<path d="M18 42l4-30h4l4 30z"/><path class="ic-a" d="M24 18v4M24 27v4M24 36v3"/><path d="M8 42V10"/><path class="ic-a" d="M8 11l12 3-12 4z"/>',
+  'G9': '<path d="M24 7L4 41h40z"/><path class="ic-a" d="M24 19v11"/><circle class="ic-a" cx="24" cy="35" r="1.3"/>',
+  'G15': '<path d="M24 6v36"/><path d="M24 11h14l4 4-4 4H24"/><path class="ic-a" d="M24 23H10l-4 4 4 4h14"/><path d="M17 42h14"/>',
+  'X.E': '<path d="M4 24s7-12 20-12 20 12 20 12-7 12-20 12S4 24 4 24z"/><circle class="ic-a" cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="2"/>',
+  'X.F': '<path d="M30 8a8 8 0 0 0-9 11L8 32a3.5 3.5 0 0 0 5 5l13-13a8 8 0 0 0 11-9l-5 5-4-1-1-4z"/><circle class="ic-a" cx="11" cy="34" r="1.5"/>',
   exam: '<rect x="11" y="8" width="26" height="34" rx="3"/><rect class="ic-a" x="18" y="5" width="12" height="6" rx="2"/><path class="ic-a" d="M17 22l3 3 5-6M17 33l3 3 5-6"/><path d="M29 23h3M29 34h3"/>',
 };
 const lessonIcon = id => `<svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true">${LESSON_ICONS[id] || ''}</svg>`;
@@ -1390,7 +1398,7 @@ async function vHome() {
     <h1>${nDone ? 'Keep going' : 'Start your private pilot ground school'}</h1>
     <p class="home-sub">${nDone} of ${TASKS.length} lessons done</p>
     <div class="home-bar" aria-hidden="true"><span style="width:${nDone / TASKS.length * 100}%"></span></div>
-    <button class="btn primary big" type="button" id="cont">${!introDone && !nDone ? 'Start: Lesson 00 · How this course works' : allDone ? 'Take a practice exam' : next ? `${nDone || P.read[next.id] ? 'Continue' : 'Start'}: Lesson ${String(TASKS.indexOf(next) + 1).padStart(2, '0')} · ${esc(next.title)}` : 'Review your lessons'}</button>
+    <button class="btn primary big" type="button" id="cont">${!introDone && !nDone ? 'Start: Lesson 00 · How this course works' : allDone ? 'Take a practice exam' : next ? `${nDone || P.read[next.id] ? 'Continue' : 'Start'}: Lesson ${String(next.num).padStart(2, '0')} · ${esc(next.title)}` : 'Review your lessons'}</button>
   </div></section>`;
   if (isStudent() && accessExpired()) h += expiredPanel();
   if (isStudent() && ME.questions && ME.questions.newAnswers) h += `<section class="review-card"><div><div class="eyebrow">Questions for your instructor</div><h3>Your instructor answered ${ME.questions.newAnswers} question${ME.questions.newAnswers > 1 ? 's' : ''}</h3><p class="muted">Open the section to read the answer.</p></div><div class="row" id="qa-links"></div></section>`;
@@ -1399,9 +1407,9 @@ async function vHome() {
     <button class="ltile${introDone ? ' done' : !nDone ? ' next' : ''}" type="button" id="to-intro">${introDone ? '<span class="lt-badge ok" aria-hidden="true">✓</span>' : ''}<svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path class="ic-a" d="M30 18l-4 8-8 4 4-8z"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4"/></svg>
       <span class="lt-t">How this course works</span><span class="lt-n">Lesson 00</span>${introDone ? '<span class="lt-st ok">Done</span>' : !nDone ? '<span class="lt-st go">Start here</span>' : '<span class="lt-st">3 minutes</span>'}</button></div></section>`;
   LESSONS.areas.forEach(a => {
-    h += `<section class="tiles-area"><div class="ta-head"><h2><span>Area ${a.id}</span> ${esc(a.name)}</h2><span class="muted">${a.weight} of each practice exam</span></div><div class="tiles">`;
+    h += `<section class="tiles-area"><div class="ta-head"><h2><span>Stage ${a.id}</span> ${esc(a.name)}</h2><span class="muted">${a.tasks.length} lesson${a.tasks.length === 1 ? '' : 's'} · about ${a.tasks.reduce((x, t) => x + (t.hours || 0), 0).toFixed(1).replace(/\.0$/, '')} hours</span></div><div class="tiles">`;
     a.tasks.forEach(t => {
-      const n = String(TASKS.indexOf(t) + 1).padStart(2, '0'), best = P.taskBest[t.id], isDone = done(t), isNext = next && next.id === t.id && (introDone || nDone > 0);
+      const n = String(t.num).padStart(2, '0'), best = P.taskBest[t.id], isDone = done(t), isNext = next && next.id === t.id && (introDone || nDone > 0);
       const status = t.locked ? `<span class="lt-st lock">${t.lock === 'order' ? `Opens after ${esc(t.after)}` : 'Locked'}</span>`
         : isDone ? '<span class="lt-st ok">Done</span>'
         : best != null ? `<span class="lt-st try">Quiz ${best}% · retake</span>`
@@ -1411,11 +1419,11 @@ async function vHome() {
         ${isDone ? '<span class="lt-badge ok" aria-hidden="true">✓</span>' : t.locked ? '<span class="lt-badge lk" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : ''}
         ${lessonIcon(t.id)}<span class="lt-t">${esc(t.title)}</span><span class="lt-n">Lesson ${n}</span>${status}</button>`;
     });
-    h += `</div>${accessExpired() || a.tasks[0].lock === 'order' ? '' : `<button class="area-quiz" type="button" data-areaquiz="${a.id}">${openQ('area', a.id) ? `Resume Area ${a.id} practice · ${openQ('area', a.id).answered} of ${openQ('area', a.id).total} answered` : `Practice all of Area ${a.id}`} →</button>`}</section>`;
+    h += `</div>${accessExpired() || a.tasks[0].lock === 'order' ? '' : `<button class="area-quiz" type="button" data-areaquiz="${a.id}">${openQ('area', a.id) ? `Resume the Stage ${a.id} knowledge review · ${openQ('area', a.id).answered} of ${openQ('area', a.id).total} answered` : `Stage ${a.id} knowledge review`} →</button>`}</section>`;
   });
   h += `<section class="tiles-area"><div class="ta-head"><h2><span>Final step</span> Test yourself</h2></div><div class="tiles">
     <button class="ltile final${allDone ? ' next' : ''}" type="button" id="toexam">${lessonIcon('exam')}<span class="lt-t">Practice exam</span><span class="lt-n">60 questions · 2.5 hours</span><span class="lt-st go">Like the FAA test</span></button>
-    <button class="ltile final" type="button" id="to-faa"><svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V12l16-6 16 6v28"/><path class="ic-a" d="M17 40V28h14v12"/><path d="M14 18h20M14 23h20"/></svg><span class="lt-t">FAA knowledge test</span><span class="lt-n">Guide</span><span class="lt-st">Book the test, then IACRA</span></button>
+    <button class="ltile final" type="button" id="to-faa"><svg class="lt-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V12l16-6 16 6v28"/><path class="ic-a" d="M17 40V28h14v12"/><path d="M14 18h20M14 23h20"/></svg><span class="lt-t">FAA knowledge test</span><span class="lt-n">Guide</span><span class="lt-st">Endorsement, booking, test day</span></button>
   </div></section>`;
   h += extraCourseAreas(P);
   if (isStudent()) h += `<div class="home-req">${reviewCard()}</div>`;
@@ -1454,8 +1462,8 @@ function vIntro() {
     ['Welcome', `<h2>Welcome to ${esc(CONFIG.schoolName)}</h2><p>This course gets you ready for the FAA Private Pilot Airplane (PAR) knowledge test, the written test you pass before your private pilot checkride.</p>
       <div class="in-facts"><div><b>60</b><span>questions</span></div><div><b>2.5 hr</b><span>time limit</span></div><div><b>70%</b><span>to pass</span></div></div>
       <p>This short intro shows you how the course works. It takes about 3 minutes.</p>`],
-    ['How the course is set up', `<h2>${TASKS.length} lessons in ${areas.length} area${areas.length === 1 ? '' : 's'}</h2><p>The lessons follow the FAA's own test standard (the Airman Certification Standards), area by area, one lesson per task. Most test questions come from Area I, Preflight Preparation, so practice exams lean the same way.</p>
-      <ul class="in-areas">${areas.map(a => `<li><b>Area ${a.id}</b> ${esc(a.name)} <span>${a.weight} of each practice exam</span></li>`).join('')}</ul>
+    ['How the course is set up', `<h2>${TASKS.length} lessons in ${areas.length} stage${areas.length === 1 ? '' : 's'}</h2><p>The lessons follow your flight training: what you need before your first solo comes first, then navigation, cross-country, and night. Every lesson is built on the FAA's test standard, the Airman Certification Standards (ACS), and every section shows the ACS code it covers. Each stage ends with a knowledge review.</p>
+      <ul class="in-areas">${areas.map(a => `<li><b>Stage ${a.id}</b> ${esc(a.name)} <span>${a.tasks.length} lessons</span></li>`).join('')}</ul>
       ${C.sequentialLessons ? '<p><b>Lessons open in order.</b> Finish a lesson to unlock the next one. Your Study page shows which lesson is next.</p>' : ''}`],
     ['Inside a lesson', `<h2>One short screen at a time</h2>${mock}
       <ol class="in-steps"><li><b>Read</b> the screen. The <b>Bottom line</b> box is the one fact to remember.</li><li><b>Answer</b> the Check yourself question at the bottom. You see right away if you got it, and why.</li><li><b>Press Next.</b> It unlocks once you answer, right or wrong.</li></ol>
@@ -1514,14 +1522,14 @@ function vLesson() {
   const t = TASKS.find(x => x.id === S.task); if (!t) return go('home');
   if (t.locked && t.lock === 'order') {
     const pt = TASKS.find(x => x.id === t.after);
-    app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button></nav><header class="lesson-head"><div class="eyebrow">PA.${t.id}</div><h1>${esc(t.title)}</h1></header>
+    app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button></nav><header class="lesson-head"><div class="eyebrow">Lesson ${t.num}</div><h1>${esc(t.title)}</h1></header>
       <div class="lock-note"><p><b>This lesson unlocks when you finish lesson ${esc(t.after)}${pt ? ' ' + esc(pt.title) : ''}.</b></p>
       <p>Lessons open in order so each one builds on the last. To finish a lesson, read it and pass its section quiz at ${CONFIG.completion.taskQuizMinPct}%. You can retake the quiz as often as you need; each try draws different questions.</p>
       <button class="btn primary" type="button" id="to-prev">Go to lesson ${esc(t.after)}</button></div>`;
     $('back').onclick = () => go('home'); $('to-prev').onclick = () => go('lesson', { task: t.after }); return;
   }
   if (t.locked) {
-    app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button></nav><header class="lesson-head"><div class="eyebrow">PA.${t.id}</div><h1>${esc(t.title)}</h1></header>
+    app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button></nav><header class="lesson-head"><div class="eyebrow">Lesson ${t.num}</div><h1>${esc(t.title)}</h1></header>
       <div class="lock-note"><p><b>This lesson is locked because your course access has ended.</b> Your progress and scores are saved.</p>
       <p>To open it again, enter a reactivation code from your instructor. If you took the FAA test and did not pass, enter the codes from your test report; any that fall in this task reopen this lesson for ${CONFIG.reviewDays || 30} days.</p></div>
       ${expiredPanel(true)}`;
@@ -1530,8 +1538,8 @@ function vLesson() {
   const a = AREA_OF[t.id], idx = TASKS.indexOf(t), prev = TASKS[idx - 1], next = TASKS[idx + 1];
   const read = !!ME.progress.read[t.id];
   const kl = t.k.map(k => `<li class="${/[a-z]$/.test(k[0]) ? 'sub' : ''}"><span class="kc">${k[0]}</span><span>${esc(k[1])}</span></li>`).join('');
-  app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button><span>/</span><span>Area ${a.id}: ${esc(a.name)}</span></nav>
-  <header class="lesson-head"><div class="eyebrow">PA.${t.id} · Task ${t.id.split('.')[1]}</div><h1>${esc(t.title)}</h1>
+  app.innerHTML = `<nav class="crumbs"><button type="button" id="back">Syllabus</button><span>/</span><span>Stage ${a.id}: ${esc(a.name)}</span></nav>
+  <header class="lesson-head"><div class="eyebrow">Lesson ${t.num} · Stage ${a.id}${t.hours ? ` · about ${t.hours} hours` : ''}</div><h1>${esc(t.title)}</h1>
   <p class="obj"><b>Objective.</b> ${esc(t.obj)}</p><p class="refs">References: ${refHtml(t.refs)}</p></header>
   <div class="lesson"><article class="body">${aboutTop(t, a)}${jobTop(t)}<div class="lbody" id="lbody">${t.body}</div>${lessonEnd(t, next)}
     <div class="pager">${prev ? `<button class="btn" type="button" data-go="${prev.id}">← ${prev.id} ${esc(prev.title)}</button>` : '<span></span>'}${next ? `<button class="btn" type="button" data-go="${next.id}">${next.locked && next.lock === 'order' ? 'Locked: ' : ''}${next.id} ${esc(next.title)} →</button>` : `<button class="btn primary" type="button" id="toexam2">Take a practice exam →</button>`}</div>
@@ -1585,12 +1593,12 @@ function cardsHome(d, note) {
     <div class="cards-top"><div class="cards-stat"><b>${known}</b> of ${total} cards known in your open decks</div>
       <div class="row" style="gap:8px"><button class="btn primary" type="button" id="c-all" ${open.length ? '' : 'disabled'}>Study all open decks</button><button class="btn" type="button" id="c-learn" ${learning ? '' : 'disabled'}>Still learning (${learning})</button></div></div>`;
   LESSONS.areas.forEach(a => {
-    h += `<section class="area"><div class="area-head"><span class="area-num">${a.id}</span><h2>${esc(a.name)}</h2></div><div class="decks">`;
+    h += `<section class="area"><div class="area-head"><span class="area-num">${a.id}</span><h2>Stage ${a.id}: ${esc(a.name)}</h2></div><div class="decks">`;
     d.decks.filter(x => x.area === a.id).forEach(x => {
       const pct = x.total ? Math.round(x.known / x.total * 100) : 0;
       h += x.locked
-        ? `<div class="deck locked"><span class="tc">PA.${x.task}</span><span class="tt">${esc(x.title)}</span><span class="tk">${x.lock === 'order' ? `Unlocks when ${esc(x.after)} is complete` : 'Locked: course access ended'}</span><span class="chip locked">Locked</span></div>`
-        : `<button type="button" class="deck" data-deck="${x.task}"><span class="tc">PA.${x.task}</span><span class="tt">${esc(x.title)}</span><span class="tk">${x.total} cards · ${x.known} known</span><span class="dbar" aria-hidden="true"><span style="width:${pct}%"></span></span></button>`;
+        ? `<div class="deck locked"><span class="tc">${esc(lessonNo(x.task))}</span><span class="tt">${esc(x.title)}</span><span class="tk">${x.lock === 'order' ? `Unlocks when ${esc(x.after)} is complete` : 'Locked: course access ended'}</span><span class="chip locked">Locked</span></div>`
+        : `<button type="button" class="deck" data-deck="${x.task}"><span class="tc">${esc(lessonNo(x.task))}</span><span class="tt">${esc(x.title)}</span><span class="tk">${x.total} cards · ${x.known} known</span><span class="dbar" aria-hidden="true"><span style="width:${pct}%"></span></span></button>`;
     });
     h += '</div></section>';
   });
@@ -1608,7 +1616,7 @@ function cardsStudy(all, title) {
     if (i >= queue.length) return done();
     const c = queue[i];
     app.innerHTML = `<nav class="crumbs"><button type="button" id="c-back">Flashcards</button><span>/</span><span>${esc(title)}</span></nav>
-      <div class="fc-wrap"><div class="fc-meta"><span>Card ${i + 1} of ${queue.length}</span><span class="code">PA.${esc(c.task)}</span>
+      <div class="fc-wrap"><div class="fc-meta"><span>Card ${i + 1} of ${queue.length}</span><span class="code">${esc(lessonNo(c.task))}</span>
         <label class="check" style="margin:0"><input type="checkbox" id="c-shuf" ${shuffle ? 'checked' : ''}> <span>Shuffle</span></label></div>
       <div class="fc-prog" aria-hidden="true"><span style="width:${i / queue.length * 100}%"></span></div>
       <button type="button" class="fc ${flipped ? 'flipped' : ''}" id="fc" aria-live="polite" aria-label="${flipped ? 'Answer' : 'Question'}. Select to flip.">
@@ -1661,7 +1669,7 @@ function aboutTop(t, a) {
     <h3 class="about-h">What it covers</h3><p>${esc(ab.what)}</p>
     <h3 class="about-h">Why it matters</h3><p>${esc(ab.why)}</p>
     ${topics.length ? `<p class="about-topics"><b>${topics.length} topics:</b> ${topics.map(esc).join(' · ')}</p>` : ''}
-    ${a && a.weight ? `<p class="muted about-weight">Area ${esc(a.id)}, ${esc(a.name)}, makes up about ${esc(a.weight)} of each full practice exam.</p>` : ''}</section>`;
+    ${a ? `<p class="muted about-weight">Stage ${esc(a.id)}: ${esc(a.name)}.${t.hours ? ` Plan on about ${t.hours} hours for this lesson.` : ''}</p>` : ''}</section>`;
 }
 function jobTop(t) {
   const j = (t.extras || {}).job; if (!j) return '';
@@ -2349,7 +2357,7 @@ function trackOpenQuiz() {
 }
 function quizLabel() {
   if (S.scope === 'task') return `Task ${S.id}: ${TASKS.find(t => t.id === S.id).title}`;
-  if (S.scope === 'area') return `Area ${S.id}: ${LESSONS.areas.find(a => a.id === S.id).name}`;
+  if (S.scope === 'area') return `Stage ${S.id} knowledge review`;
   if (S.scope === 'review') return 'FAA test report review';
   return 'Practice on the topics you missed';
 }
@@ -2406,7 +2414,7 @@ async function vExamIntro() {
   await refreshMe();
   const active = (await api('/exam/active')).active;
   const ex = CONFIG.exam, hist = ME.progress.exams;
-  const rows = LESSONS.areas.map(a => `<tr><td>${a.id}. ${esc(a.name)}</td><td>${a.weight}</td></tr>`).join('');
+  const rows = (ex.areas || []).map(a => `<tr><td>${a.id}. ${esc(a.name)}</td><td>${a.n} of ${ex.full.n}</td></tr>`).join('');
   const t1 = (ex.tests || [])[0], t2 = (ex.tests || [])[1];
   app.innerHTML = `<div class="eyebrow">Practice exams</div><h1>Test yourself like the real thing</h1>
   ${active ? `<div class="confirm" style="margin-top:16px"><b>You have an exam in progress.</b> Time keeps running while you are away. <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="resume">Resume exam</button><button class="btn danger" type="button" id="discard">Discard it and start over</button></div></div>` : ''}
@@ -3114,8 +3122,8 @@ async function vDeep() {
   const first = d.blocks.filter(hit), rest = d.blocks.filter(b => !hit(b));
   const block = (b, mark) => `<section class="deep-b${mark ? ' hit' : ''}">${mark ? '<span class="chip bad">You missed this</span> ' : ''}${b.k.map(c => `<span class="code" title="${esc(d.k[c] || '')}">${c}</span>`).join(' ')}
     <h3>${esc(b.h)}</h3>${b.b}<p class="deep-src"><b>Read more:</b> ${refHtml(b.src)}</p></section>`;
-  const codesFull = [...missed].map(c => 'PA.' + d.task + '.' + c);
-  app.innerHTML = `<div class="eyebrow">Deep dive · ${esc(d.task)}</div><h1>${esc(d.title)}</h1>
+  const codesFull = [...missed].map(c => 'PA.' + c);
+  app.innerHTML = `<div class="eyebrow">Deep dive · ${esc(lessonNo(d.task))}</div><h1>${esc(d.title)}</h1>
   <p class="obj" style="max-width:68ch">${missed.size ? `On your exam you missed questions on ${[...missed].map(c => `<b>${esc(d.k[c] || c)}</b>`).join(', ')}. Those notes come first. ` : ''}These notes go further than the lesson: how to reason through the question, worked examples, the usual traps, and exactly where the FAA covers it.</p>
   ${LAST_RESULT ? '<p style="margin:0 0 14px"><button class="linkbtn" type="button" id="dp-back">← Back to your exam result</button></p>' : ''}
   ${first.map(b => block(b, true)).join('')}
@@ -3140,14 +3148,14 @@ function vResults() {
   <div class="abars">${bars}</div>
   ${weakPanel(r)}
   <div class="codes"><h3>ACS codes to review</h3><p class="muted" style="margin:0;font-size:14px">The knowledge elements behind each missed question. Select one to open its lesson.</p>
-  ${r.codes.length ? `<div class="codelist">${r.codes.map(c => `<button type="button" data-t="${c.c.split('.').slice(1, 3).join('.')}"><span class="kc">${c.c}</span><span class="kt">${esc(c.k)}</span></button>`).join('')}</div>` : '<p>No missed questions.</p>'}</div></div>
+  ${r.codes.length ? `<div class="codelist">${r.codes.map(c => `<button type="button" data-t="${lessonOf(c.c)}"><span class="kc">${c.c}</span><span class="kt">${esc(c.k)}</span></button>`).join('')}</div>` : '<p>No missed questions.</p>'}</div></div>
   <p class="muted" style="font-size:13.5px;margin-top:12px">Practice exam scores do not predict or guarantee your score on the FAA knowledge test.</p>
   <div class="row" style="margin-top:12px">${r.review.length ? `<button class="btn primary" type="button" id="drill">Practice the ${r.review.length} missed</button>` : ''}<button class="btn" type="button" id="newx">Practice exam page</button><button class="btn" type="button" id="syl">Syllabus</button></div>
   ${r.review.length ? '<div class="review"><h3>Missed questions</h3>' + r.review.map(x => `<div class="ritem">${qtag(x.n)} <span class="code">${x.c}</span>${figLink(x.fig)}<div class="rq">${esc(x.q)}</div><div class="ra"><span class="x">Your answer: ${esc(x.yours ?? '(no answer)')}</span><br><span class="ok">Correct: ${esc(x.answer)}</span></div><div class="ra muted">${esc(x.e)} (${refHtml(x.r)})</div></div>`).join('') + '</div>' : ''}`;
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('lesson', { task: b.dataset.t }));
   const dr = $('drill'); if (dr) dr.onclick = () => startQuiz('missed', null, r.review.map(x => x.c));
   LAST_RESULT = r;
-  app.querySelectorAll('[data-deep]').forEach(b => b.onclick = () => { const w = r.byTask.find(x => x.task === b.dataset.deep); go('deep', { task: w.task, codes: w.missed.map(m => m.c.split('.').pop()) }); });
+  app.querySelectorAll('[data-deep]').forEach(b => b.onclick = () => { const w = r.byTask.find(x => x.task === b.dataset.deep); go('deep', { task: w.task, codes: w.missed.map(m => m.c.replace(/^PA\./, '')) }); });
   app.querySelectorAll('[data-wq]').forEach(b => b.onclick = () => { const w = r.byTask.find(x => x.task === b.dataset.wq); startQuiz('missed', null, w.missed.map(m => m.c)); });
   $('newx').onclick = () => go('exam'); $('syl').onclick = () => go('home');
 }
@@ -3156,12 +3164,12 @@ function vResults() {
 function vRef() {
   // Only cards whose lesson is in the course are shown, so every code links to a real lesson.
   const cards = [['17 / 16 / 15', 'Minimum age: private certificate / solo / knowledge test', 'PA.I.A.K1'], ['40 hr', 'Part 61 minimum: 20 dual, 10 solo', 'PA.I.A.K1'], ['24 cal. mo.', 'Flight review; knowledge test result valid', 'PA.I.A.K1'], ['3 in 90', 'Takeoffs and landings to carry passengers (full stop at night)', 'PA.I.A.K1'], ['60 / 24 mo.', 'Medical for private privileges: under 40 / 40 and older on the exam date', 'PA.I.A.K3'], ['8 hr / 0.04', 'Alcohol: hours since last drink / maximum BAC', 'PA.I.A.K3'], ['12,500 lb / 7', 'BasicMed: max takeoff weight / occupants', 'PA.I.A.K5'], ['12 cal. mo.', 'Annual inspection; ELT inspection', 'PA.I.B.K1b'], ['24 cal. mo.', 'Transponder check', 'PA.I.B.K1b'], ['100 hr (+10)', 'Inspection if used for hire', 'PA.I.B.K1b'], ['3 SM / 152', 'VFR in C, D, E below 10,000 MSL', 'PA.I.E.K1'], ['5 SM / 1,000 / 1 SM', 'VFR at or above 10,000 MSL', 'PA.I.E.K1'], ['250 / 200 kt', 'Below 10,000 MSL / near C and D airports, under Class B', 'PA.I.E.K1'], ['30 NM', 'Mode C veil around Class B', 'PA.I.E.K1'], ['1,000 ft / 3 SM', 'Ceiling / ground visibility for basic VFR in a surface area', 'PA.I.E.K1'], ['1 SM', 'Special VFR: clear of clouds', 'PA.I.E.K4']]
-    .filter(c => TASKS.some(t => t.id === c[2].split('.').slice(1, 3).join('.')));
+    .filter(c => TASKS.some(t => t.id === lessonOf(c[2])));
   app.innerHTML = `<div class="eyebrow">Reference</div><h1 style="margin-bottom:6px">Reference</h1>
   <nav class="ref-jump" aria-label="Jump to"><a href="#r-nums">Numbers to know</a><a href="#r-figs">Test figures (${FIGS.length})</a><a href="#r-links">Official links</a></nav>
   <button type="button" class="guide-card" id="ref-faa"><span class="eyebrow">FAA knowledge test guide</span><b>Your endorsement, booking the FAA test, test day, and what comes next</b><span class="muted">FTN and IACRA, PSI booking, what to bring, results, retests, and the checkride →</span></button>
   <h2 id="r-nums" class="ref-h">Numbers to know cold</h2>
-  <div class="refgrid">${cards.map(c => `<div class="refcard"><span class="n">${c[0]}</span><span class="l">${esc(c[1])}</span><div class="c"><button class="code" style="border:0;cursor:pointer" type="button" data-t="${c[2].split('.').slice(1, 3).join('.')}">${c[2]}</button></div></div>`).join('')}</div>
+  <div class="refgrid">${cards.map(c => `<div class="refcard"><span class="n">${c[0]}</span><span class="l">${esc(c[1])}</span><div class="c"><button class="code" style="border:0;cursor:pointer" type="button" data-t="${lessonOf(c[2])}">${c[2]}</button></div></div>`).join('')}</div>
   <details class="ref-fold" id="r-figs"><summary><span>Testing supplement figures</span> <span class="muted">${FIGS.length} figures · tap to show</span></summary>
   <p class="muted" style="max-width:62ch">From FAA-CT-8080-2H, the book you are handed at the testing center. Chart and performance questions on the real test refer to these by number.</p>
   <div class="figgrid">${FIGS.map(f => `<button type="button" class="figcard" data-fig="${f[0]}" data-label="${esc(f[1])}"><img src="/figures/${f[0]}" alt="" loading="lazy"><span><b>${f[1]}</b><br>${esc(f[2])}</span></button>`).join('')}</div>
@@ -3412,7 +3420,7 @@ async function vStudent() {
   <div class="panel"><h3>Tasks</h3><div class="table-wrap" style="margin:0"><table class="dtable"><thead><tr><th>Task</th><th>Lesson</th><th>Best quiz</th></tr></thead><tbody>
     ${d.tasks.map(t => { const b = pr.taskBest[t.id]; return `<tr><td><span class="num">${t.id}</span> ${esc(t.title)}</td><td>${pr.read[t.id] ? '<span class="chip read">Read</span>' : '<span class="chip">—</span>'}</td><td>${b == null ? '<span class="chip">—</span>' : `<span class="chip ${b >= r.quizzes.min ? 'good' : 'bad'}">${b}%</span>`}</td></tr>`; }).join('')}</tbody></table></div></div>
   <div class="grid2"><div class="panel"><h3>Practice exams</h3>${pr.exams.length ? `<div class="table-wrap" style="margin:0"><table class="dtable"><thead><tr><th>Date</th><th>Exam</th><th>Score</th></tr></thead><tbody>${pr.exams.map(e => `<tr><td>${fmtDate(e.finished_at)}</td><td>${examName(e)}</td><td><span class="chip ${e.pct >= 70 ? 'good' : 'bad'}">${e.pct}%</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No exams yet.</p>'}</div>
-  <div class="panel"><h3>Most-missed knowledge elements</h3>${d.weak.length ? `<div class="codelist">${d.weak.map(w => `<button type="button" data-t="${w.c.split('.').slice(1, 3).join('.')}"><span class="kc">${w.c} ×${w.n}</span><span class="kt">${esc(w.k)}</span></button>`).join('')}</div>` : '<p class="muted">Nothing missed yet.</p>'}</div></div>`;
+  <div class="panel"><h3>Most-missed knowledge elements</h3>${d.weak.length ? `<div class="codelist">${d.weak.map(w => `<button type="button" data-t="${lessonOf(w.c)}"><span class="kc">${w.c} ×${w.n}</span><span class="kt">${esc(w.k)}</span></button>`).join('')}</div>` : '<p class="muted">Nothing missed yet.</p>'}</div></div>`;
   $('back').onclick = () => go('students');
   endorsePanel(d);
   recordPanel(S.id);

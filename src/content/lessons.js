@@ -1,14 +1,75 @@
-// Lesson text for the Private Pilot Airplane course, keyed by ACS task (FAA-S-ACS-6C).
-// The task list, objectives, references, and K/R elements come from acs.js. A lesson appears in the course once it
-// has a body here, so the course grows lesson by lesson in ACS order.
+// Lesson text for the Private Pilot Airplane course, keyed by lesson id (G1, G2 …) from plan.js.
+// Each lesson's title, stage, hours, objective, references, and ACS elements come from plan.js and acs.js.
+// A lesson appears in the course once it has a body here. Section headings tag ACS elements as
+// <span class="code">I.A.K1</span> (task-relative codes; the PA prefix is added for display).
 // Every fact must agree with 14 CFR as of December 2026 and the FAA handbooks named in each task's references.
 import { ACS_AREAS } from './acs.js';
-import { EXAM } from '../config.js';
+import { STAGES, PLAN } from './plan.js';
 
 const BODY = {
-'I.A': {
+'G1': {
   body: `
-<h3>Becoming a private pilot <span class="code">K1</span></h3>
+<h3>The four forces <span class="code">I.F.K3</span></h3>
+<p>Four forces act on an airplane in flight:</p>
+<ul><li><b>Lift</b> is produced by the wing and acts perpendicular to the relative wind (the airflow meeting the wing).</li>
+<li><b>Weight</b> is the pull of gravity, acting straight down toward the center of the earth through the center of gravity (CG).</li>
+<li><b>Thrust</b> is produced by the propeller and pulls the airplane forward.</li>
+<li><b>Drag</b> is the resistance of the air, acting rearward, parallel to the relative wind.</li></ul>
+<figure class="ldia"><svg viewBox="0 0 420 260" role="img" aria-label="The four forces on an airplane in flight: lift acts upward, weight acts downward toward the center of the earth, thrust acts forward, and drag acts rearward.">
+<g class="lf-plane"><path d="M120 132 C 150 120, 250 118, 300 124 C 318 126, 330 130, 334 134 C 330 138, 318 141, 300 143 L 150 145 C 135 145, 124 140, 120 132 Z"/><path d="M190 126 L 250 126 L 262 131 L 182 133 Z" class="lf-wing"/><path d="M124 132 L 110 104 L 128 104 L 146 128 Z"/></g>
+<g class="lf-arrow lf-lift"><line x1="220" y1="118" x2="220" y2="30"/><path d="M220 20 l-8 14 h16 z"/><text x="230" y="40">Lift</text></g>
+<g class="lf-arrow lf-weight"><line x1="220" y1="148" x2="220" y2="232"/><path d="M220 244 l-8 -14 h16 z"/><text x="230" y="236">Weight</text></g>
+<g class="lf-arrow lf-thrust"><line x1="338" y1="134" x2="396" y2="134"/><path d="M408 134 l-14 -8 v16 z"/><text x="346" y="122">Thrust</text></g>
+<g class="lf-arrow lf-drag"><line x1="112" y1="134" x2="40" y2="134"/><path d="M28 134 l14 -8 v16 z"/><text x="34" y="122">Drag</text></g>
+</svg><figcaption>In straight-and-level, unaccelerated flight the four forces are in balance: lift equals weight and thrust equals drag.</figcaption></figure>
+<p>In <b>steady, unaccelerated flight</b> (constant altitude and airspeed) the forces balance: lift equals weight and thrust equals drag. When they do not balance, the airplane accelerates: more thrust than drag and it speeds up; more lift than weight and it climbs. Every maneuver you fly is a change in the balance of these four forces.</p>
+
+<h3>How a wing makes lift <span class="code">I.F.K3</span></h3>
+<p>A wing is an <b>airfoil</b>. The <b>chord line</b> is an imaginary straight line from its leading edge to its trailing edge, and <b>camber</b> is the curve of its upper and lower surfaces. The <b>angle of attack</b> (AOA) is the angle between the chord line and the relative wind. It is not the same as the airplane's pitch attitude: a nose-high airplane that is sinking can have a large angle of attack.</p>
+<p>Air flowing over the curved upper surface speeds up and its pressure drops (<b>Bernoulli's principle</b>), while the wing also deflects air downward and the air pushes back up on the wing (<b>Newton's third law</b>). Both describe the same lift.</p>
+<div class="fact"><b>What lift depends on:</b> angle of attack, airspeed, air density, and wing area. Lift changes with the <b>square of the airspeed</b>: double the speed and, at the same angle of attack, lift is four times as great. Thinner air (high altitude, high temperature, high humidity) makes less lift at the same indicated airspeed and angle of attack.</div>
+<p>As angle of attack increases, lift increases, up to the <b>critical angle of attack</b>. Beyond it, the air can no longer follow the upper surface smoothly, it separates, and lift drops sharply: the wing <b>stalls</b>. A wing can stall at any airspeed, any attitude, and any power setting, because a stall is about angle of attack. The only way to recover is to <b>reduce the angle of attack</b>.</p>
+
+<h3>Drag <span class="code">I.F.K3</span></h3>
+<p>Total drag is the sum of two kinds:</p>
+<ul><li><b>Parasite drag</b> comes from the airplane moving through the air: <b>form drag</b> (its shape), <b>interference drag</b> (where airflows meet, such as the wing root), and <b>skin friction drag</b> (the surface). It increases with the square of the airspeed.</li>
+<li><b>Induced drag</b> is the by-product of making lift. It is greatest at <b>low airspeed and high angle of attack</b>, and it decreases as airspeed increases. It is also what creates <b>wingtip vortices</b>.</li></ul>
+<p>Because one rises with speed and the other falls, total drag is lowest at one airspeed. That speed gives the <b>best lift-to-drag ratio</b> (L/D<sub>max</sub>), which is also where the airplane glides farthest. In your airplane it is close to the published best glide speed.</p>
+
+<h3>The three axes and the primary flight controls <span class="code">I.G.K1a</span></h3>
+<figure class="ldia"><svg viewBox="0 0 420 250" role="img" aria-label="The three axes of an airplane, all passing through the center of gravity: the longitudinal axis nose to tail, controlled by the ailerons for roll; the lateral axis wingtip to wingtip, controlled by the elevator for pitch; and the vertical axis, controlled by the rudder for yaw.">
+<g class="lf-plane top"><path d="M210 30 C 218 30, 222 50, 222 80 L 222 112 L 380 128 L 380 142 L 222 146 L 220 196 L 262 206 L 262 216 L 210 214 L 158 216 L 158 206 L 200 196 L 198 146 L 40 142 L 40 128 L 198 112 L 198 80 C 198 50, 202 30, 210 30 Z"/></g>
+<rect class="lf-ail" x="300" y="128" width="62" height="10"/><rect class="lf-ail" x="58" y="128" width="62" height="10"/><rect class="lf-elev" x="170" y="206" width="80" height="8"/>
+<line class="lf-axis a1" x1="210" y1="12" x2="210" y2="240"/><line class="lf-axis a2" x1="18" y1="134" x2="402" y2="134"/><circle class="lf-cg" cx="210" cy="134" r="7"/>
+<text x="228" y="24" class="lf-t1">Longitudinal axis:</text><text x="228" y="40" class="lf-t1">ROLL (ailerons)</text><text x="300" y="164" class="lf-t2">Lateral axis:</text><text x="300" y="180" class="lf-t2">PITCH (elevator)</text>
+<text x="14" y="40" class="lf-t3">Vertical axis (through the</text><text x="14" y="56" class="lf-t3">CG, out of the page):</text><text x="14" y="72" class="lf-t3">YAW (rudder)</text>
+</svg><figcaption>All three axes pass through the center of gravity (CG). Each primary flight control moves the airplane about one axis.</figcaption></figure>
+<table><tr><th>Control</th><th>Moves the airplane</th><th>About the</th><th>Pilot input</th></tr>
+<tr><td><b>Ailerons</b></td><td>Roll (bank)</td><td>Longitudinal axis</td><td>Turn the yoke or move the stick left or right</td></tr>
+<tr><td><b>Elevator</b> (or stabilator)</td><td>Pitch (nose up or down)</td><td>Lateral axis</td><td>Pull back or push forward</td></tr>
+<tr><td><b>Rudder</b></td><td>Yaw (nose left or right)</td><td>Vertical axis</td><td>Rudder pedals</td></tr></table>
+<p>The ailerons move in opposite directions. Turning right raises the right aileron (less lift on the right wing) and lowers the left aileron (more lift on the left wing), so the airplane rolls right. The wing with the lowered aileron makes more lift and therefore more induced drag, which pulls the nose toward the <b>outside</b> of the turn. That is <b>adverse yaw</b>, and you correct it with <b>rudder in the direction of the turn</b>: coordinated flight, with the ball centered in the inclinometer.</p>
+<p>Control surfaces work by changing airflow, so they are firm and quick at cruise speed and become soft and slow to respond at low airspeed. Mushy controls are one of the warning signs of slow flight and an approaching stall.</p>
+
+<h3>Flaps and trim <span class="code">I.G.K1b</span></h3>
+<p><b>Flaps</b> are hinged sections on the inboard trailing edge of each wing. Lowering them increases camber, so the wing makes more lift <b>and</b> more drag. That lets you fly slower (a lower stall speed) and descend more steeply without gaining speed, which is why flaps are used for approach and landing and sometimes for short- or soft-field takeoffs. Common types are <b>plain</b>, <b>split</b>, <b>slotted</b>, and <b>Fowler</b> flaps (which also slide back to increase wing area). Expect a pitch change when flaps move, and never exceed the maximum flap extended speed (the top of the white arc).</p>
+<p><b>Trim</b> removes the control pressure you would otherwise have to hold. A <b>trim tab</b> on the trailing edge of the elevator moves <b>opposite</b> to the way you want the elevator to go: to hold the nose up, the tab moves down, which pushes the elevator up. A stabilator uses an <b>antiservo tab</b>, which moves in the same direction as the trailing edge to make the control firmer and provide trim. Fly the attitude you want with the controls first, <b>then trim</b> to hold it; trim is not a way to fly the airplane.</p>
+
+<h3>Managing risk with PAVE <span class="code">II.A.R1</span> <span class="code">II.A.R2</span> <span class="code">II.A.R3</span></h3>
+<p>Most accidents start on the ground, with a hazard nobody noticed or a risk someone accepted. Risk management is a habit you build from the first lesson: identify the hazards, judge the risk, and reduce it before you go. The <b>PAVE</b> checklist sorts hazards into four groups:</p>
+<ul><li><b>P</b>ilot: your experience, recency, and fitness today. Run the <b>IMSAFE</b> check: Illness, Medication, Stress, Alcohol, Fatigue, and Emotion (or Eating). Any problem and you are not ready, whatever the certificates say.</li>
+<li><b>A</b>ircraft: is it airworthy, is it the right airplane for the trip (performance, fuel, equipment), and do you know it?</li>
+<li>en<b>V</b>ironment: weather, terrain, airports and runways, airspace, and day or night.</li>
+<li><b>E</b>xternal pressures: next screen.</li></ul>
+<p>Set <b>personal minimums</b> before you need them: the lowest ceiling and visibility, strongest crosswind, and shortest runway you will accept, written down when there is no pressure. As you gain experience they can come down; on a day you feel off, they go up.</p>
+
+<h3>External pressures <span class="code">II.A.R4</span></h3>
+<p><b>External pressures</b> are the reasons people feel they <b>have to</b> make a flight: a meeting, passengers who need to be somewhere, a rental that must be back, the urge to get home. They are the most dangerous part of PAVE because they push you to accept hazards you would turn down on any other day.</p>
+<p>Defuse them before the flight. Leave extra time, tell passengers that the flight may be delayed or canceled, have a backup plan (a hotel, a car, another day), and know your personal minimums in advance. A good question to ask yourself: <b>if this trip were not important, would I still go?</b> If not, the importance of the trip is making the decision for you.</p>
+<p>Use the <b>3P model</b> during the flight too: <b>Perceive</b> the hazards, <b>Process</b> them to judge the risk, and <b>Perform</b> by acting to reduce it, then start again as things change.</p>`},
+'G4': {
+  body: `
+<h3>Becoming a private pilot <span class="code">I.A.K1</span></h3>
 <p>To earn a private pilot certificate with an airplane single-engine land rating under 14 CFR 61.103 you must be at least <b>17 years old</b>, read, speak, write, and understand English, hold a <b>student pilot certificate</b> (or a sport or recreational pilot certificate), receive the logged ground training and instructor <b>endorsement</b> to take the knowledge test, <b>pass the knowledge test</b> (you can take it at 15), receive the flight training, and pass the practical test (the checkride).</p>
 <div class="fact"><b>Aeronautical experience under part 61 (61.109(a)): at least 40 hours</b>, including <b>20 hours of flight training</b> and <b>10 hours of solo</b>.
 <ul><li>Training: 3 hours cross-country; 3 hours at night, with one cross-country of more than 100 NM total distance and 10 takeoffs and landings to a full stop; 3 hours on instruments; and 3 hours preparing for the checkride within the 2 calendar months before it.</li>
@@ -16,7 +77,7 @@ const BODY = {
 Part 141 schools may graduate students with 35 hours.</div>
 <p>Your passed knowledge test is good for <b>24 calendar months</b>: take the checkride before it expires or take the test again.</p>
 
-<h3>Staying current: flight review and recent experience <span class="code">K1</span> <span class="code">R1</span></h3>
+<h3>Staying current: flight review and recent experience <span class="code">I.A.K1</span> <span class="code">I.A.R1</span></h3>
 <ul>
 <li><b>Flight review (61.56):</b> to act as pilot in command (PIC) you must have completed a flight review within the preceding <b>24 calendar months</b>: at least 1 hour of ground training and 1 hour of flight training with an instructor, who endorses your logbook. Passing a checkride for a new certificate or rating counts as one.</li>
 <li><b>Carrying passengers (61.57(a)):</b> within the preceding <b>90 days</b>, 3 takeoffs and 3 landings as the sole manipulator of the controls in the same category and class (and type, if one is required). In a <b>tailwheel</b> airplane the landings must be to a full stop.</li>
@@ -24,22 +85,22 @@ Part 141 schools may graduate students with 35 hours.</div>
 </ul>
 <p><b>Currency is not proficiency.</b> Three landings in 90 days makes you legal to carry passengers; it does not make you sharp. If you have not flown in a while, have not flown at night, or the weather is near your limits, a flight with an instructor or a few solo laps first is the better choice.</p>
 
-<h3>Logbooks and records <span class="code">K1</span></h3>
+<h3>Logbooks and records <span class="code">I.A.K1</span></h3>
 <p>Under 61.51 you must log the training and aeronautical experience used to meet the requirements for a certificate, rating, or flight review, and the experience used to show recent flight experience (the 90-day rules). Routine flying beyond that does not have to be logged, though most pilots log it all. A student pilot carries the logbook on solo cross-country flights.</p>
 <p>If you move, tell the FAA your new permanent mailing address within <b>30 days</b> (61.60). After that you may not exercise the privileges of your certificate until you do.</p>
 
-<h3>Privileges and limitations <span class="code">K2</span></h3>
+<h3>Privileges and limitations <span class="code">I.A.K2</span></h3>
 <p>A private pilot <b>may not act as PIC for compensation or hire</b>, or of an aircraft carrying passengers or property for compensation or hire (61.113). You may <b>share the operating expenses</b> of a flight with your passengers, but you must pay <b>at least your pro rata share</b>, and only for fuel, oil, airport expenditures, or rental fees. Four people on board means you pay at least one quarter.</p>
 <p>The exceptions are narrow: flying that is <b>only incidental to your business or employment</b> (as long as no passengers or property are carried for hire), a charitable or community event flight under 91.146, search and location operations sponsored by a government or organization in charge of the search, and an aircraft salesperson with at least <b>200 hours</b> demonstrating an airplane to a prospective buyer. A private pilot certificate does not let you fly in clouds or in instrument conditions; that needs an instrument rating.</p>
 
-<h3>Medical certificates and how long they last <span class="code">K3</span> <span class="code">K5</span></h3>
+<h3>Medical certificates and how long they last <span class="code">I.A.K3</span> <span class="code">I.A.K5</span></h3>
 <p>To exercise private pilot privileges you need at least a <b>third-class medical certificate</b> (61.23), or you may fly under <b>BasicMed</b> (next screen). Any class works for private privileges, and the chart shows how long each one lasts.</p>
 <figure class="medtl" role="img" aria-label="How long each medical lasts. First class: under 40, first-class privileges for 12 months, then third-class privileges to month 60; 40 or older, first-class for 6 months, second-class to month 12, third-class to month 24. Second class: second-class for 12 months, then third-class to month 60 if under 40 or month 24 if 40 or older. Third class: 60 months if under 40, 24 months if 40 or older. BasicMed: physician exam every 48 months and online course every 24 calendar months, at any age."><figcaption><b>How long each medical lasts</b><span>Months after the exam. Your age on the exam date sets the length.</span></figcaption><div class="mt-group"><div class="mt-name">First class</div><div class="mt-row"><span class="mt-age">Under 40</span><div class="mt-bar"><span class="mt-seg c1" style="left:0.000%;width:20.000%"><span>1st</span></span><span class="mt-seg c3" style="left:20.000%;width:80.000%"><span>3rd class</span></span></div><span class="mt-end">60 mo</span></div><div class="mt-row"><span class="mt-age">40 or older</span><div class="mt-bar"><span class="mt-seg c1" style="left:0.000%;width:10.000%"></span><span class="mt-seg c2" style="left:10.000%;width:10.000%"></span><span class="mt-seg c3" style="left:20.000%;width:20.000%"><span>3rd</span></span></div><span class="mt-end">24 mo</span></div></div><div class="mt-group"><div class="mt-name">Second class</div><div class="mt-row"><span class="mt-age">Under 40</span><div class="mt-bar"><span class="mt-seg c2" style="left:0.000%;width:20.000%"><span>2nd</span></span><span class="mt-seg c3" style="left:20.000%;width:80.000%"><span>3rd class</span></span></div><span class="mt-end">60 mo</span></div><div class="mt-row"><span class="mt-age">40 or older</span><div class="mt-bar"><span class="mt-seg c2" style="left:0.000%;width:20.000%"><span>2nd</span></span><span class="mt-seg c3" style="left:20.000%;width:20.000%"><span>3rd</span></span></div><span class="mt-end">24 mo</span></div></div><div class="mt-group"><div class="mt-name">Third class</div><div class="mt-row"><span class="mt-age">Under 40</span><div class="mt-bar"><span class="mt-seg c3" style="left:0.000%;width:100.000%"><span>3rd class</span></span></div><span class="mt-end">60 mo</span></div><div class="mt-row"><span class="mt-age">40 or older</span><div class="mt-bar"><span class="mt-seg c3" style="left:0.000%;width:40.000%"><span>3rd</span></span></div><span class="mt-end">24 mo</span></div></div><div class="mt-group"><div class="mt-name">BasicMed (any age)</div><div class="mt-row"><span class="mt-age">Doctor exam</span><div class="mt-bar"><span class="mt-seg bm" style="left:0.000%;width:80.000%"><span>Exam</span></span></div><span class="mt-end">48 mo</span></div><div class="mt-row"><span class="mt-age">Online course</span><div class="mt-bar"><span class="mt-seg bm2" style="left:0.000%;width:40.000%"><span>Course</span></span><span class="mt-seg bm2" style="left:40.000%;width:40.000%"><span>Course</span></span></div><span class="mt-end">24 mo</span></div></div><div class="mt-axis"><span class="mt-age">Months</span><div class="mt-ticks"><span style="left:0.000%">0</span><span style="left:20.000%">12</span><span style="left:40.000%">24</span><span style="left:60.000%">36</span><span style="left:80.000%">48</span><span style="left:100.000%">60</span></div><span class="mt-end"></span></div><div class="mt-key"><span><i class="c1"></i>First-class privileges (airline transport pilot)</span><span><i class="c2"></i>Second-class privileges (commercial pilot)</span><span><i class="c3"></i>Third-class privileges (private pilot)</span><span><i class="bm"></i>BasicMed (private pilot, with limits)</span></div><p class="mt-note"><b>For a private pilot, the whole bar counts.</b> A first- or second-class medical keeps working for private flying until the orange part ends. The number at the right is how long it lasts for private flying.</p></figure>
 <p>A first-class medical is valid for first-class privileges for 12 months (6 if 40 or older) and a second-class for 12 months, after which each <b>still counts as a third-class</b> for the remainder of its third-class duration. Your age <b>on the date of the exam</b> sets the duration, and calendar months run to the last day of the month.</p>
 <p><b>Temporary disqualification (61.53):</b> even with a valid medical, you may not act as PIC while you know or have reason to know of a medical condition that would make you unable to meet the requirements of your medical certificate, or while taking medication or receiving treatment that would. A cold with heavy decongestants counts.</p>
 <div class="fact"><b>Alcohol and drugs (91.17):</b> no flying within <b>8 hours</b> after drinking alcohol, while under its influence, with a blood alcohol concentration of <b>0.04 percent or more</b>, or while using any drug that affects your faculties in a way contrary to safety. Many pilots use 12 to 24 hours, because the 8-hour rule is a minimum.</div>
 
-<h3>BasicMed: flying without a medical certificate <span class="code">K5</span></h3>
+<h3>BasicMed: flying without a medical certificate <span class="code">I.A.K5</span></h3>
 <p>BasicMed (14 CFR part 68 and 61.113(i)) lets you fly without an FAA medical certificate if you:</p>
 <ul><li>Hold a valid <b>U.S. driver's license</b> and comply with its restrictions</li>
 <li>Have held an FAA medical certificate at any time after <b>July 14, 2006</b>, and your most recent one was not suspended, revoked, or withdrawn, and your most recent application was not denied</li>
@@ -48,19 +109,27 @@ Part 141 schools may graduate students with 35 hours.</div>
 <div class="fact"><b>BasicMed limits</b> (raised by the FAA Reauthorization Act of 2024, in effect since November 2024): an aircraft authorized to carry <b>no more than 7 occupants</b> (6 passengers), with a maximum certificated takeoff weight of <b>no more than 12,500 lb</b>; flight <b>below 18,000 ft MSL</b>, at <b>250 knots</b> indicated or less; within the United States (unless the other country allows it); and <b>not for compensation or hire</b>.</div>
 <p>Older test questions may still quote the earlier limits (6,000 lb, 6 occupants, 5 passengers). The regulations now say 12,500 lb and 7 occupants.</p>
 
-<h3>What you must carry <span class="code">K4</span></h3>
+<h3>What you must carry <span class="code">I.A.K4</span></h3>
 <p>When acting as PIC you must have in your <b>physical possession or readily accessible</b> in the aircraft (61.3):</p>
 <ul><li>Your <b>pilot certificate</b> (or a temporary certificate)</li>
 <li>Your <b>medical certificate</b>, or, under BasicMed, your <b>U.S. driver's license</b> (the BasicMed paperwork stays in your logbook)</li>
 <li>A <b>government-issued photo ID</b>, such as a driver's license or passport</li></ul>
 <p>An inspector of the FAA, NTSB, or TSA, or any federal, state, or local law enforcement officer, may ask to see them.</p>
 
-<h3>Flying an unfamiliar airplane <span class="code">R2</span></h3>
-<p>Being legal to fly a single-engine airplane does not mean you know this one. A different panel (a glass display instead of round dials), a new autopilot, a constant-speed propeller, or a different fuel system are all places where mistakes happen. Read the pilot's operating handbook, fly with an instructor who knows the airplane, and practice with the avionics on the ground before you need them in the air. Some airplanes need endorsements beyond your certificate: <b>complex</b> (retractable gear, flaps, and a controllable-pitch propeller), <b>high-performance</b> (more than 200 horsepower), and <b>tailwheel</b> (61.31).</p>`},
+<h3>Flying an unfamiliar airplane <span class="code">I.A.R2</span></h3>
+<p>Being legal to fly a single-engine airplane does not mean you know this one. A different panel (a glass display instead of round dials), a new autopilot, a constant-speed propeller, or a different fuel system are all places where mistakes happen. Read the pilot's operating handbook, fly with an instructor who knows the airplane, and practice with the avionics on the ground before you need them in the air. Some airplanes need endorsements beyond your certificate: <b>complex</b> (retractable gear, flaps, and a controllable-pitch propeller), <b>high-performance</b> (more than 200 horsepower), and <b>tailwheel</b> (61.31).</p>
 
-'I.B': {
+<h3>See and avoid <span class="code">III.B.R1</span></h3>
+<p>Whenever weather allows, <b>every pilot is responsible for seeing and avoiding other aircraft</b>, even when talking to ATC or flying under IFR (14 CFR 91.113(b)). Most midair collisions happen in good weather, in daylight, near airports, below 3,000 ft.</p>
+<ul><li><b>Scan in sectors.</b> The eye only sees sharp detail in a small central area and needs a moment to focus. Move your eyes in a series of short, regularly spaced steps, about <b>10 degrees</b> at a time, pausing on each spot for <b>at least 1 second</b> (AC 90-48E). Glance back inside at the instruments briefly, then out again.</li>
+<li><b>Watch for no movement.</b> An aircraft on a collision course stays in the <b>same spot on your windshield</b> while it grows larger, which makes it hard to notice until late. If something is not moving across the windshield, act.</li>
+<li><b>Beware empty-field myopia.</b> Looking at a featureless sky (haze, above a cloud layer) lets your eyes relax to a focus only a few feet away. Focus briefly on a distant object, such as a wingtip or a cloud edge, to reset them.</li>
+<li><b>Clear your blind spots.</b> Wings, door posts, and the nose block parts of the sky. Make <b>clearing turns</b> before maneuvers, lift a high wing before turning, and pay special attention when climbing (the nose hides traffic ahead) and descending.</li>
+<li><b>Use every tool.</b> Turn on lights, use the radio and position reports, ask ATC for flight following, and use ADS-B In traffic displays. They help, but none replace looking outside.</li></ul>`},
+
+'G8': {
   body: `
-<h3>Documents on board <span class="code">K1a</span></h3>
+<h3>Documents on board <span class="code">I.B.K1a</span></h3>
 <p>Before flight, the documents that must be in the airplane are remembered with <b>ARROW</b>:</p>
 <ul><li><b>A</b>irworthiness certificate, <b>displayed</b> at the cabin or cockpit entrance where passengers or crew can see it (91.203)</li>
 <li><b>R</b>egistration certificate (registration now lasts <b>7 years</b>)</li>
@@ -69,7 +138,7 @@ Part 141 schools may graduate students with 35 hours.</div>
 <li><b>W</b>eight and balance data for that airplane</li></ul>
 <p>The standard airworthiness certificate has <b>no expiration date</b>. It stays effective as long as the airplane is maintained according to parts 43 and 91 and stays registered in the United States.</p>
 
-<h3>Required inspections <span class="code">K1b</span></h3>
+<h3>Required inspections <span class="code">I.B.K1b</span></h3>
 <p>Remember <b>AV1ATE</b>:</p>
 <table><tr><th>Item</th><th>When</th><th>Rule</th></tr>
 <tr><td><b>A</b>nnual inspection</td><td>Within the preceding 12 calendar months, by an A&amp;P mechanic with Inspection Authorization</td><td>91.409(a)</td></tr>
@@ -80,27 +149,27 @@ Part 141 schools may graduate students with 35 hours.</div>
 <tr><td><b>E</b>LT</td><td>Inspected within 12 calendar months; battery replaced after 1 cumulative hour of use or half its useful life</td><td>91.207</td></tr></table>
 <p>The 100-hour limit may be exceeded by up to <b>10 hours</b> only to fly to a place where the inspection can be done, and the extra time counts toward the next 100 hours. An annual inspection also satisfies a 100-hour inspection, but not the other way around. <b>Check the logbooks</b> (airframe, engine, and propeller) to confirm each inspection, signed off by the mechanic with a return-to-service entry.</p>
 
-<h3>Airworthiness Directives and SAIBs <span class="code">K1c</span></h3>
+<h3>Airworthiness Directives and SAIBs <span class="code">I.B.K1c</span></h3>
 <p>An <b>Airworthiness Directive</b> (AD, 14 CFR part 39) is a legally enforceable rule the FAA issues when it finds an unsafe condition in a product. Compliance is <b>mandatory</b>, either once or repeatedly at set intervals (a <b>recurring AD</b>), and must be recorded in the maintenance records. Flying an airplane that is out of compliance with an applicable AD is flying an unairworthy airplane.</p>
 <p>A <b>Special Airworthiness Information Bulletin</b> (SAIB) is advisory only: it alerts owners and mechanics to a safety concern that does not rise to an AD.</p>
 
-<h3>Special flight permits <span class="code">K1d</span></h3>
+<h3>Special flight permits <span class="code">I.B.K1d</span></h3>
 <p>An airplane that does not currently meet airworthiness requirements but is still <b>capable of safe flight</b> can fly under a <b>special flight permit</b> (often called a ferry permit, 14 CFR 21.197), for example to fly to a base where repairs or an overdue inspection will be done, to deliver or export it, or to evacuate it from an area of impending danger. Apply to the local <b>Flight Standards District Office</b> (FSDO) or a designated airworthiness representative. The permit comes with its own operating limitations, usually no passengers.</p>
 
-<h3>Who is responsible <span class="code">K1e</span></h3>
+<h3>Who is responsible <span class="code">I.B.K1e</span></h3>
 <ul><li>The <b>owner or operator</b> is primarily responsible for maintaining the airplane in an airworthy condition, including compliance with ADs (91.403), and for having maintenance recorded in the logbooks (91.405, 91.417).</li>
 <li>The <b>pilot in command</b> is responsible for determining whether the airplane is in condition for safe flight, and must end the flight when unairworthy mechanical, electrical, or structural conditions occur (91.7).</li></ul>
 <p>A renter is the PIC, so the airworthiness check still falls on you even though the flight school is the owner.</p>
 
-<h3>Preventive maintenance by the pilot <span class="code">K2</span></h3>
+<h3>Preventive maintenance by the pilot <span class="code">I.B.K2</span></h3>
 <p>A pilot holding at least a <b>private pilot certificate</b> may do <b>preventive maintenance</b> on an airplane <b>owned or operated by that pilot</b> that is not used under parts 121, 129, or 135 (43.3(g)). Preventive maintenance is the simple, minor work listed in part 43, Appendix A, such as changing oil, replacing tires, servicing wheel bearings, replacing safety wire or cotter pins, replenishing hydraulic fluid, and replacing bulbs and some seat belts.</p>
 <p>The pilot must make a <b>logbook entry</b> (43.9): a description of the work, the date it was completed, and the pilot's name, signature, certificate number, and kind of certificate.</p>
 
-<h3>Required equipment for VFR <span class="code">K3</span></h3>
+<h3>Required equipment for VFR <span class="code">I.B.K3</span></h3>
 <p>14 CFR 91.205 lists the instruments and equipment for day VFR. Remember <b>A TOMATO FLAMES</b>: <b>A</b>ltimeter, <b>T</b>achometer for each engine, <b>O</b>il pressure gauge, <b>M</b>anifold pressure gauge for each altitude engine, <b>A</b>irspeed indicator, <b>T</b>emperature gauge for each liquid-cooled engine, <b>O</b>il temperature gauge for each air-cooled engine, <b>F</b>uel gauge for each tank, <b>L</b>anding gear position indicator (retractable gear), <b>A</b>nticollision lights (airplanes certificated after March 11, 1996), <b>M</b>agnetic direction indicator (compass), <b>E</b>LT, and <b>S</b>afety belts (and shoulder harnesses for front seats in airplanes built after July 18, 1978).</p>
 <p>For <b>night VFR</b> add <b>FLAPS</b>: <b>F</b>uses (one spare set, or three of each kind, accessible in flight, if the airplane uses fuses), <b>L</b>anding light (if the airplane is operated for hire), <b>A</b>nticollision light system, <b>P</b>osition lights, and a <b>S</b>ource of electrical power.</p>
 
-<h3>Flying with inoperative equipment <span class="code">K3a</span> <span class="code">K3b</span> <span class="code">K3c</span> <span class="code">K3d</span> <span class="code">R1</span></h3>
+<h3>Flying with inoperative equipment <span class="code">I.B.K3a</span> <span class="code">I.B.K3b</span> <span class="code">I.B.K3c</span> <span class="code">I.B.K3d</span> <span class="code">I.B.R1</span></h3>
 <p>If the airplane has an approved <b>Minimum Equipment List</b> (MEL), it lists what may be inoperative and the conditions for flying that way. An MEL needs a <b>letter of authorization</b> from the FSDO, and the MEL together with that letter is treated as a supplemental type certificate (91.213(a)). Most training airplanes have no MEL.</p>
 <p><b>Without an MEL</b> (91.213(d)), you may fly with an item inoperative only if it is <b>not</b>:</p>
 <ul><li>Part of the VFR-day type certification instruments and equipment</li>
@@ -109,15 +178,15 @@ Part 141 schools may graduate students with 35 hours.</div>
 <li>Required by an Airworthiness Directive</li></ul>
 <p>And the item must be <b>removed</b> (with the logbook entry and placard that requires) or <b>deactivated and placarded "Inoperative"</b>, with the PIC or a mechanic determining that it is no hazard. Deactivation that needs maintenance must be done by a mechanic. Record the discrepancy so the next pilot knows. If the item does not pass all four tests, the airplane may not fly until it is fixed or a special flight permit is issued.</p>
 
-<h3>Standard and special airworthiness certificates <span class="code">K4</span></h3>
+<h3>Standard and special airworthiness certificates <span class="code">I.B.K4</span></h3>
 <p>A <b>standard airworthiness certificate</b> (white, FAA Form 8100-2) is issued for normal, utility, acrobatic, commuter, and transport category aircraft and manned free balloons. Most training airplanes have one.</p>
 <p>A <b>special airworthiness certificate</b> (pink, FAA Form 8130-7) covers primary, restricted (such as crop dusters), limited, <b>light-sport</b>, <b>experimental</b> (including amateur-built kits), provisional, and special flight permits. These come with <b>operating limitations</b> that are part of the certificate. Experimental aircraft, for example, may not carry persons or property for compensation or hire, must display the word <b>EXPERIMENTAL</b> near the cabin entrance, and usually must avoid densely populated areas unless the limitations allow it. Passengers must be told that the aircraft does not comply with the standards for standard certificates.</p>`},
 
-'I.E': {
+'G11': {
   figs: [{ file: 'figure-25.jpg', label: 'Figure 25', note: 'Dallas–Fort Worth. Solid blue lines are the Class B shelves (110 over SFC means surface to 11,000 ft MSL; 110 over 30 means 3,000 to 11,000 ft MSL). Dashed blue rings are Class D, with the ceiling in a box: [30] is up to and including 3,000 ft MSL. The magenta circle marked MODE C 30 NM is the Class B Mode C veil.' },
          { file: 'legend-1.png', label: 'Legend 1', note: 'Sectional chart legend: the symbols for each class of airspace, special use airspace, and airports.' }],
   body: `
-<h3>The classes at a glance <span class="code">K1</span></h3>
+<h3>The classes at a glance <span class="code">I.E.K1</span></h3>
 <table><tr><th>Class</th><th>Where</th><th>VFR entry needs</th></tr>
 <tr><td><b>A</b></td><td>18,000 ft MSL up to FL600</td><td>Not allowed: IFR only, instrument rating and clearance</td></tr>
 <tr><td><b>B</b></td><td>Around the busiest airports, surface to usually 10,000 ft MSL, in shelves like an upside-down wedding cake</td><td>An ATC <b>clearance</b> ("cleared into the Class Bravo"), two-way radio, Mode C transponder and ADS-B Out, private pilot certificate (or a student endorsement)</td></tr>
@@ -127,7 +196,7 @@ Part 141 schools may graduate students with 35 hours.</div>
 <tr><td><b>G</b></td><td>Uncontrolled airspace, usually near the surface</td><td>None</td></tr></table>
 <p><b>Two-way communication</b> means the controller answers using <b>your call sign</b>. "Aircraft calling Podunk tower, stand by" does not establish it; "Cessna 12345, stand by" does. A Class D becomes Class E or G when its tower closes; check the Chart Supplement.</p>
 
-<h3>VFR weather minimums <span class="code">K1</span></h3>
+<h3>VFR weather minimums <span class="code">I.E.K1</span></h3>
 <p>14 CFR 91.155 sets the visibility and cloud clearance you need. The common one is <b>3-152</b>: 3 SM visibility, 1,000 ft above, 500 ft below, 2,000 ft horizontal from clouds.</p>
 <table><tr><th>Airspace</th><th>Visibility</th><th>Cloud clearance</th></tr>
 <tr><td>Class B</td><td>3 SM</td><td>Clear of clouds</td></tr>
@@ -140,12 +209,12 @@ Part 141 schools may graduate students with 35 hours.</div>
 <tr><td>Class G, above 1,200 ft AGL and at or above 10,000 MSL</td><td>5 SM</td><td>1,000 below, 1,000 above, 1 SM horizontal</td></tr></table>
 <p>In Class G at night, an airplane may fly in the traffic pattern within half a mile of the runway with 1 SM and clear of clouds. To take off, land, or enter the traffic pattern within the <b>surface area</b> of Class B, C, D, or E airspace you also need a <b>ceiling of at least 1,000 ft</b> and <b>ground visibility of at least 3 SM</b>, unless you get a special VFR clearance.</p>
 
-<h3>Speeds, transponders, and ADS-B <span class="code">K1</span></h3>
+<h3>Speeds, transponders, and ADS-B <span class="code">I.E.K1</span></h3>
 <ul><li><b>250 knots</b> indicated maximum below 10,000 ft MSL (91.117).</li>
 <li><b>200 knots</b> maximum at or below 2,500 ft above the surface within 4 NM of the primary airport of a Class C or D, and in the airspace underlying a Class B shelf or in a VFR corridor through Class B.</li>
 <li>A <b>Mode C transponder</b> and <b>ADS-B Out</b> are required in Class A, B, and C; above the ceiling and within the lateral limits of Class B or C up to 10,000 ft MSL; within <b>30 NM of a Class B primary airport</b> (the Mode C veil) from the surface to 10,000 ft MSL; and in Class E at and above 10,000 ft MSL, except at and below 2,500 ft above the surface (91.215, 91.225).</li></ul>
 
-<h3>Reading airspace on the sectional <span class="code">K2</span></h3>
+<h3>Reading airspace on the sectional <span class="code">I.E.K2</span></h3>
 <ul><li><b>Class B:</b> solid blue lines. Numbers like <b>110 over 30</b> mean the shelf runs from 3,000 to 11,000 ft MSL (hundreds of feet MSL; SFC means surface).</li>
 <li><b>Class C:</b> solid magenta lines, with the same top-over-bottom numbers.</li>
 <li><b>Class D:</b> dashed blue lines, with the ceiling in a box in hundreds of feet MSL. A minus sign, such as <b>[-25]</b>, means up to but <b>not including</b> 2,500 ft MSL (the Class C or B above starts there).</li>
@@ -155,7 +224,7 @@ Part 141 schools may graduate students with 35 hours.</div>
 [[fig:figure-25.jpg]]
 [[fig:legend-1.png]]
 
-<h3>Special use airspace <span class="code">K3</span></h3>
+<h3>Special use airspace <span class="code">I.E.K3</span></h3>
 <table><tr><th>Area</th><th>What it means for a VFR pilot</th></tr>
 <tr><td><b>Prohibited</b> (P-56)</td><td>No flight at all, usually for national security</td></tr>
 <tr><td><b>Restricted</b> (R-)</td><td>Hazards such as artillery or missiles. Do not enter while active without permission from the controlling agency</td></tr>
@@ -165,7 +234,7 @@ Part 141 schools may graduate students with 35 hours.</div>
 <tr><td><b>Controlled firing area</b></td><td>Not charted; activity stops when a spotter sees an aircraft approaching</td></tr></table>
 <p>Times of use and controlling agencies are printed in the margin of the sectional chart.</p>
 
-<h3>Other airspace areas and TFRs <span class="code">K3</span></h3>
+<h3>Other airspace areas and TFRs <span class="code">I.E.K3</span></h3>
 <ul><li><b>Temporary flight restrictions</b> (TFRs) are issued by NOTAM for disasters, VIP movements, space operations, sporting events, and more (91.137 to 91.145). Check NOTAMs before every flight; a TFR can appear on a day the chart is still clean.</li>
 <li><b>Special flight rules areas</b> (SFRAs) have their own rules. The <b>Washington, DC SFRA</b> (91.161) requires special awareness training to fly VFR within 60 NM of the DCA VOR, a flight plan, a discrete transponder code, and two-way communication inside it.</li>
 <li><b>Military training routes:</b> IR (flown IFR) and VR (flown VFR). Four-digit numbers are flown at or below 1,500 ft AGL; three-digit numbers have segments above 1,500 ft AGL. Jets may be flying faster than 250 knots.</li>
@@ -174,7 +243,7 @@ Part 141 schools may graduate students with 35 hours.</div>
 <li>Over <b>wildlife refuges, parks, and other noise-sensitive areas</b>, pilots are asked to stay at least 2,000 ft above the surface.</li>
 <li>An <b>Air Defense Identification Zone</b> (ADIZ) requires a flight plan, an operating transponder, and two-way radio to enter.</li></ul>
 
-<h3>Special VFR <span class="code">K4</span></h3>
+<h3>Special VFR <span class="code">I.E.K4</span></h3>
 <p>Special VFR (91.157) lets you operate in the <b>surface area</b> of controlled airspace below 10,000 ft MSL when the weather is below basic VFR, if:</p>
 <ul><li>You <b>ask for it</b> and ATC issues a <b>clearance</b> (ATC never offers it first)</li>
 <li>You stay <b>clear of clouds</b> with at least <b>1 SM flight visibility</b></li>
@@ -183,8 +252,34 @@ Part 141 schools may graduate students with 35 hours.</div>
 <p>Special VFR is not allowed at the Class B surface areas listed in part 91, Appendix D. On the sectional, those airports are marked <b>NO SVFR</b>; Dallas/Fort Worth International in Figure 25 is one.</p>`},
 };
 
-// weight: the area's share of a full practice exam (the FAA does not publish PAR weights).
-export const AREAS = ACS_AREAS.map(a => ({ ...a, weight: Math.round((EXAM.full.counts[a.id] || 0) / 60 * 100) + '%', tasks: a.tasks.filter(t => BODY[t.id]).map(t => ({ ...t, ...BODY[t.id] })) })).filter(a => a.tasks.length);
+/* ---------- ACS elements to lessons ---------- */
+// Every element in acs.js, as 'I.A.K1' → { text, task }.
+export const ACS_ELEMENTS = {};
+for (const a of ACS_AREAS) for (const t of a.tasks) for (const [k, text] of t.k) ACS_ELEMENTS[`${t.id}.${k}`] = { text, task: t.id, area: a.id };
+// An entry covers an element when it is the element, its task, its area, or its parent element (K2 covers K2a).
+const coversEl = (entry, el) => el === entry || el.startsWith(entry + '.') || (/[KR]\d+$/.test(entry) && el.startsWith(entry) && /^[a-z]$/.test(el.slice(entry.length)));
+export const LESSON_OF = {};   // 'I.A.K1' → 'G4'
+const spec = {};
+for (const l of PLAN) for (const e of l.covers) {
+  if (!Object.keys(ACS_ELEMENTS).some(el => coversEl(e, el))) throw new Error(`plan.js ${l.id}: ${e} matches no ACS element`);
+  for (const el of Object.keys(ACS_ELEMENTS)) if (coversEl(e, el) && (spec[el] == null || e.length > spec[el])) { spec[el] = e.length; LESSON_OF[el] = l.id; }
+}
+const missing = Object.keys(ACS_ELEMENTS).filter(el => !LESSON_OF[el]);
+if (missing.length) throw new Error('plan.js leaves ACS elements without a lesson: ' + missing.join(', '));
+// Lesson for any ACS code: an element, a task (its first lesson), or with the PA prefix.
+export function lessonOfCode(code) {
+  const c = String(code).replace(/^PA\./, '');
+  if (LESSON_OF[c]) return LESSON_OF[c];
+  // A task or area code: the lesson that holds most of its elements.
+  const n = {}; for (const el of Object.keys(LESSON_OF)) if (el.startsWith(c + '.')) n[LESSON_OF[el]] = (n[LESSON_OF[el]] || 0) + 1;
+  const best = Object.entries(n).sort((x, y) => y[1] - x[1])[0];
+  return best ? best[0] : null;
+}
+
+// The engine groups lessons by stage. weight is left empty (practice exams are weighted by ACS area, not stage).
+export const AREAS = STAGES.map(st => ({ id: st.id, name: st.name, about: st.about, weight: '',
+  tasks: PLAN.filter(l => l.stage === st.id && BODY[l.id]).map((l, i) => ({ id: l.id, num: PLAN.indexOf(l) + 1, title: l.title, hours: l.hours, obj: l.obj, refs: l.refs,
+    k: Object.keys(LESSON_OF).filter(el => LESSON_OF[el] === l.id).map(el => [el, ACS_ELEMENTS[el].text]), ...BODY[l.id] })) })).filter(a => a.tasks.length);
 
 // Figures. Each task's `figs` lists every figure used in that lesson. The body places each one
 // where it is discussed with a [[fig:<file>]] token, which is replaced here with an inline figure.

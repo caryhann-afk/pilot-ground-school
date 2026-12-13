@@ -3,7 +3,24 @@
 // so add new cards at the END of a deck and never reorder or delete; to retire a card, set it to null.
 // Every card must agree with the lesson text in lessons.js.
 export const FLASH = {
-'I.A': [
+'G1': [
+  ['The four forces', 'Lift (up, perpendicular to the relative wind), weight (down, toward the earth\'s center), thrust (forward), drag (rearward, parallel to the relative wind).'],
+  ['Steady, unaccelerated flight', 'Lift equals weight and thrust equals drag.'],
+  ['Angle of attack', 'The angle between the wing\'s chord line and the relative wind.'],
+  ['What lift depends on', 'Angle of attack, airspeed (squared), air density, and wing area.'],
+  ['Stall', 'Exceeding the critical angle of attack. Can happen at any airspeed, attitude, or power. Recover by reducing angle of attack.'],
+  ['Parasite drag', 'Form, interference, and skin friction drag. Increases with airspeed.'],
+  ['Induced drag', 'The by-product of lift. Greatest at low airspeed and high angle of attack; decreases as speed increases.'],
+  ['L/Dmax', 'The airspeed of minimum total drag and best lift-to-drag ratio; about best glide speed.'],
+  ['Axes and controls', 'Ailerons: roll, longitudinal axis. Elevator: pitch, lateral axis. Rudder: yaw, vertical axis. All axes pass through the CG.'],
+  ['Adverse yaw', 'The nose yaws away from the turn because the down aileron makes more induced drag. Correct with rudder in the direction of the turn.'],
+  ['Flaps', 'Increase lift and drag: lower stall speed and a steeper approach without more airspeed. Types: plain, split, slotted, Fowler.'],
+  ['Trim tab', 'Moves opposite to the desired control surface movement. Antiservo tab (stabilator) moves the same way as the trailing edge.'],
+  ['PAVE', 'Pilot, Aircraft, enVironment, External pressures.'],
+  ['IMSAFE', 'Illness, Medication, Stress, Alcohol, Fatigue, Emotion (or Eating).'],
+  ['3P model', 'Perceive the hazards, Process the risk, Perform to reduce it. Repeat.'],
+],
+'G4': [
   ['Minimum age: knowledge test, solo, private pilot certificate', '15 for the knowledge test, 16 to solo, 17 for the certificate.'],
   ['Part 61 private pilot minimum hours', '40 total: at least 20 flight training and 10 solo.'],
   ['Flight review', 'Within the preceding 24 calendar months: 1 hour ground and 1 hour flight, endorsed by an instructor.'],
@@ -17,8 +34,9 @@ export const FLASH = {
   ['Documents the PIC carries', 'Pilot certificate, medical certificate (or U.S. driver\'s license under BasicMed), and government photo ID.'],
   ['BasicMed requirements', 'Driver\'s license; an FAA medical held after July 14, 2006; exam by a state-licensed physician within 48 months; online course within 24 calendar months.'],
   ['BasicMed limits', 'Up to 7 occupants and 12,500 lb; below 18,000 ft MSL; 250 knots or less; in the U.S.; not for hire.'],
+  ['Scanning for traffic', 'Short, regularly spaced eye movements over about 10-degree sectors, at least 1 second each (AC 90-48E). A collision threat does not move on the windshield.'],
 ],
-'I.B': [
+'G8': [
   ['ARROW', 'Airworthiness certificate (displayed), Registration, Radio station license (international), Operating limitations, Weight and balance.'],
   ['AV1ATE', 'Annual (12 cal. mo.), VOR (30 days, IFR), 100-hour (for hire), Altimeter/static (24 cal. mo., IFR), Transponder (24 cal. mo.), ELT (12 cal. mo.).'],
   ['100-hour overfly allowance', 'Up to 10 hours, only to reach a place to do the inspection; the excess counts toward the next 100.'],
@@ -33,7 +51,7 @@ export const FLASH = {
   ['Inoperative equipment without an MEL', 'Must not be required by the VFR type certificate, 91.205 or another rule, the equipment list or KOEL, or an AD. Remove or deactivate and placard "Inoperative."'],
   ['Standard vs. special airworthiness certificate', 'Standard (white): normal, utility, acrobatic, commuter, transport. Special (pink): experimental, light-sport, restricted, and others, with operating limitations.'],
 ],
-'I.E': [
+'G11': [
   ['Class B entry (VFR)', 'ATC clearance, two-way radio, Mode C and ADS-B Out, private certificate or student endorsement.'],
   ['Class C entry (VFR)', 'Two-way radio communication established before entry; Mode C and ADS-B Out.'],
   ['Class D entry (VFR)', 'Two-way radio communication established before entry.'],

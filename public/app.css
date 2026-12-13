@@ -1390,3 +1390,18 @@ tr.comm-det td{background:var(--sky)}
 .en-cell h4{margin:0 0 8px;font-size:15.5px}.en-cell p{font-size:14px}
 .en-cell .certbtns{flex-wrap:wrap}.en-cell:empty{display:none}
 @media (max-width:760px){.en-pair{grid-template-columns:1fr}}
+
+/* Lesson diagrams drawn for the course */
+.ldia{margin:14px 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 10px 0}
+.ldia svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.ldia figcaption{padding:8px 2px 10px;font-size:14.5px;color:var(--muted)}
+.lf-plane path{fill:var(--ink);opacity:.85}.lf-plane .lf-wing{fill:var(--muted)}.lf-plane.top path{opacity:.18}
+.lf-arrow line{stroke-width:5}.lf-arrow text{font:700 15px system-ui,sans-serif}
+.lf-lift line,.lf-lift path{stroke:#1373BE;fill:#1373BE}.lf-lift text{fill:#1373BE}
+.lf-weight line,.lf-weight path{stroke:#B03737;fill:#B03737}.lf-weight text{fill:#B03737}
+.lf-thrust line,.lf-thrust path{stroke:#2D7A4C;fill:#2D7A4C}.lf-thrust text{fill:#2D7A4C}
+.lf-drag line,.lf-drag path{stroke:#C9731A;fill:#C9731A}.lf-drag text{fill:#C9731A}
+.lf-axis{stroke-width:2.5;stroke-dasharray:7 5}.lf-axis.a1{stroke:#1373BE}.lf-axis.a2{stroke:#2D7A4C}
+.lf-cg{fill:var(--surface);stroke:var(--ink);stroke-width:3}
+.lf-ail{fill:#1373BE;opacity:.8}.lf-elev{fill:#2D7A4C;opacity:.8}
+.ldia text{font:600 13.5px system-ui,sans-serif}.lf-t1{fill:#1373BE}.lf-t2{fill:#2D7A4C}.lf-t3{fill:#9A2B76}

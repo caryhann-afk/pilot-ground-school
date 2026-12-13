@@ -10,9 +10,32 @@
 //   take:  three things to remember, shown before the quiz button.
 // Everything here must agree with the lesson text in lessons.js and with 14 CFR.
 export const EXTRAS = {
-'I.A': {
+'G1': {
   steps: true,
-  about: { what: 'What it takes to earn a private pilot certificate, how to stay legal to carry passengers, what a private pilot may and may not do, medical certificates and BasicMed, and the documents you carry.',
+  about: { what: 'The four forces of flight, how a wing makes lift and why it stalls, the two kinds of drag, how the flight controls move the airplane about its three axes, flaps and trim, and how pilots identify and manage risk with PAVE.',
+    why: 'Everything you do with the controls changes the balance of these forces, so this lesson explains what you feel on your first flights. The risk habits start here too: they are part of every preflight briefing from now on.' },
+  job: { set: 'On your first lesson your instructor has you roll into a left turn using only the yoke, feet flat on the floor. The airplane banks left, but the nose first swings to the right and the ball in the inclinometer slides out of center.',
+    ask: 'What happened, and what should your feet have done?',
+    ans: 'That was adverse yaw. Rolling left lowered the right aileron, which made more lift and more induced drag on the right wing, dragging the nose to the right, away from the turn. Pressing left rudder as you roll in (the direction of the turn) cancels it and keeps the ball centered: coordinated flight.' },
+  bl: ['Lift up, weight down, thrust forward, drag back. Balanced forces mean steady flight; any imbalance means a change.',
+    'Lift depends on angle of attack, airspeed squared, air density, and wing area. Exceed the critical angle of attack and the wing stalls, at any speed.',
+    'Parasite drag grows with speed, induced drag shrinks with speed. Total drag is lowest at L/Dmax, about your best glide speed.',
+    'Ailerons roll about the longitudinal axis, elevator pitches about the lateral axis, rudder yaws about the vertical axis. Rudder with aileron cancels adverse yaw.',
+    'Flaps add lift and drag for slower, steeper approaches. Trim tabs move opposite the surface; fly the attitude first, then trim.',
+    'PAVE: Pilot (IMSAFE), Aircraft, enVironment, External pressures. Set personal minimums before you need them.',
+    'External pressures push you to accept risk. Plan alternatives ahead, and use Perceive, Process, Perform in flight.'],
+  hooks: { 3: 'Ailerons roll, elevator pitches, rudder yaws: "A-E-R, roll-pitch-yaw."', 5: 'PAVE before every flight; IMSAFE before every PAVE.' },
+  traps: ['Angle of attack is chord line to relative wind, not the nose\'s angle to the horizon.',
+    'A stall is caused by exceeding the critical angle of attack, not by low airspeed alone.',
+    'Induced drag decreases as airspeed increases; parasite drag increases.',
+    'Trim tabs move opposite to the control surface; a stabilator\'s antiservo tab moves the same way as its trailing edge.'],
+  take: ['Four forces in balance mean steady flight; a stall is always about angle of attack.',
+    'Know which control moves the airplane about which axis, and use rudder to stay coordinated.',
+    'Run PAVE and IMSAFE before every flight, with personal minimums set in advance.'],
+},
+'G4': {
+  steps: true,
+  about: { what: 'What it takes to earn a private pilot certificate, how to stay legal to carry passengers, what a private pilot may and may not do, medical certificates and BasicMed, the documents you carry, and how to see and avoid other traffic.',
     why: 'These are the rules you apply every time you decide whether you are legal to fly a trip. The knowledge test asks about the numbers (ages, hours, days, months), and so will the examiner.' },
   job: { set: 'You got your third-class medical at 38. You are now 41, it has been 50 months, your flight review was 20 months ago, and your last three landings were 75 days ago, all touch-and-goes in daylight. A friend asks you to fly her to dinner tonight and offers to pay for all the fuel.',
     ask: 'Can you take her, at night, and let her pay for the fuel?',
@@ -24,7 +47,8 @@ export const EXTRAS = {
     'Any class of medical works. Under 40 on the exam date: 60 months. 40 or older: 24 months. No flying with a known deficiency, and 8 hours bottle to throttle.',
     'BasicMed: exam every 48 months, course every 24 calendar months, up to 7 occupants and 12,500 lb, below 18,000 ft and 250 knots, not for hire.',
     'Carry your pilot certificate, medical (or driver\'s license under BasicMed), and photo ID.',
-    'Legal is not the same as ready: get checked out in unfamiliar airplanes and avionics.'],
+    'Legal is not the same as ready: get checked out in unfamiliar airplanes and avionics.',
+    'See and avoid is every pilot\'s job: scan 10-degree sectors, watch for traffic that does not move on the windshield, and clear before every turn.'],
   hooks: { 1: 'Passengers: "3 in 90." Night: "3 full stops, sunset plus one to sunrise minus one."', 4: 'Under 40: 60 months. 40 and up: 24 months, whatever the class, for private privileges.', 5: 'BasicMed: doctor every 4 years (48 months), online course every 2 years (24 calendar months).' },
   traps: ['Night passenger currency uses 1 hour after sunset to 1 hour before sunrise, not civil twilight (that is the definition of night for logging night time).',
     'The medical duration depends on your age on the exam date, not your age today.',
@@ -34,7 +58,7 @@ export const EXTRAS = {
     'Private pilots fly for free, but may share costs at no less than their pro rata share.',
     'Medical for private privileges: 60 months under 40, 24 months at 40 or older; BasicMed is the alternative.'],
 },
-'I.B': {
+'G8': {
   steps: true,
   about: { what: 'What makes an airplane legal to fly: the documents on board, the inspections in the logbooks, Airworthiness Directives, ferry permits, who is responsible for what, the maintenance you may do yourself, required equipment, and what to do when something is broken.',
     why: 'As pilot in command you decide whether the airplane is airworthy, even when you rent it. These checks take five minutes in the logbooks and are some of the most tested facts on the knowledge test.' },
@@ -59,7 +83,7 @@ export const EXTRAS = {
     'The PIC decides airworthiness before every flight; the owner keeps it maintained.',
     'Inoperative equipment: MEL if there is one, otherwise 91.213(d) and a placard.'],
 },
-'I.E': {
+'G11': {
   steps: true,
   about: { what: 'The classes of airspace and what each one requires of a VFR pilot, the VFR weather minimums, speed and equipment rules, how airspace looks on a sectional chart, special use and other airspace, and special VFR.',
     why: 'Airspace questions are a large share of the knowledge test, and an airspace bust is one of the most common ways pilots get in trouble with the FAA. Once you can read the chart, every cross-country plan gets easier.' },

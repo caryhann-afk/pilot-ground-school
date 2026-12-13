@@ -1,7 +1,9 @@
 import { PAGES, staticPageHtml, SITEMAP_PATHS } from './content/pages.js';
 import { mailReady, anyoneMode, sendMail, alertUser, alertOwner, cfApiReady, verifiedAt, requestVerification } from './mail.js';
 import { avalaraReady, avalaraEnv, requestW9, resendW9, w9Status, create1099Nec } from './avalara.js';
-import { AREAS } from './content/lessons.js';
+import { AREAS, ACS_ELEMENTS, lessonOfCode } from './content/lessons.js';
+import { ACS_AREAS } from './content/acs.js';
+const ACS_AREA_NAMES = Object.fromEntries(ACS_AREAS.map(a => [a.id, a.name]));
 import { Q as BASE_Q } from './content/questions.js';
 import { FQ } from './content/figure-questions.js';
 import { EXTRAS } from './content/extras.js';
@@ -20,16 +22,17 @@ import { termsVersion, SHORT_NOTICE, termsPage, termsHtmlBody } from './terms.js
 const BRAND = 'Private Pilot Ground School';
 
 /* ---------------- content indexes ---------------- */
+// Lessons (TASKS, ids G1, G2 …) are grouped in stages (AREAS). Questions and FAA test report codes use ACS codes
+// (PA.I.A.K1); lessonOfCode() maps an ACS code to the lesson that teaches it.
 const TASKS = [];
 const KTEXT = {};
-AREAS.forEach(a => a.tasks.forEach(t => {
-  TASKS.push({ id: t.id, title: t.title, area: a.id });
-  t.k.forEach(k => { KTEXT['PA.' + t.id + '.' + k[0]] = k[1]; });
-}));
+for (const [el, v] of Object.entries(ACS_ELEMENTS)) KTEXT['PA.' + el] = v.text;
+AREAS.forEach(a => a.tasks.forEach(t => { TASKS.push({ id: t.id, title: t.title, area: a.id, hours: t.hours, num: t.num }); }));
 const TASK_IDS = TASKS.map(t => t.id);
 const EXTRAS_K = {}; AREAS.forEach(a => a.tasks.forEach(t => { EXTRAS_K[t.id] = t.k.map(k => k[0]); }));
 // Stored attempts reference questions by id = permanent number - 1, so ids never shift when questions are added.
-Q.forEach(q => { q.id = q.n - 1; q.task = q.c.split('.').slice(1, 3).join('.'); q.area = q.c.split('.')[1]; });
+Q.forEach(q => { q.id = q.n - 1; q.task = lessonOfCode(q.c); q.area = q.c.split('.')[1]; q.stage = (TASKS.find(t => t.id === q.task) || {}).area || null;
+  if (!KTEXT[q.c]) throw new Error(`Q-${q.n}: ${q.c} is not an ACS element`); });
 const QBYID = new Map(Q.map(q => [q.id, q]));
 if (QBYID.size !== Q.length) throw new Error('Duplicate question numbers in the question bank');
 const QID = id => QBYID.get(id);
@@ -41,13 +44,13 @@ Object.entries(PRACTICE_TESTS).forEach(([k, t]) => { if (t.qs.some(n => !QBYID.h
 // A question matches a section by its ACS code; among matches, the one sharing the most words with the section wins.
 // Sections with the fewest matching questions are filled first so a scarce question is not used up elsewhere.
 // extras.js can pin a question to a section with checkQ: { sectionIdx: questionNumber }.
-const kOf = c => c.split('.')[3] || '';
+const kOf = c => String(c).replace(/^PA\./, '');   // 'PA.I.A.K1' → 'I.A.K1', the form used in lesson headings
 const SECTION_CODES = {};   // task -> [[codes in heading 0], [codes in heading 1], …]
 const LESSON_CHECKS = {};   // task -> [{ after, n, q, o }]
 const CHECK_NS = new Map(); // question number -> task
-const expandCodes = raw => { const m = raw.match(/^(K\d+)([a-z])[–-]K\d+([a-z])$/); if (!m) return [raw.replace(/[–-].*$/, '')];
+const expandCodes = raw => { const m = raw.match(/^(.*[KR]\d+)([a-z])[–-](?:.*[KR]\d+)?([a-z])$/); if (!m) return [raw.replace(/[–-].*$/, '')];
   const out = []; for (let c = m[2].charCodeAt(0); c <= m[3].charCodeAt(0); c++) out.push(m[1] + String.fromCharCode(c)); return out; };
-const covers = (q, c) => kOf(q.c) === c || (kOf(q.c).slice(0, -1) === c && /[a-z]$/.test(kOf(q.c)));
+const covers = (q, c) => kOf(q.c) === c || (kOf(q.c).slice(0, -1) === c && /[a-z]$/.test(kOf(q.c))) || kOf(q.c).startsWith(c + '.');
 const wordsOf = t => (String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
 AREAS.forEach(a => a.tasks.forEach(t => {
   const heads = [...t.body.matchAll(/<h3>([\s\S]*?)<\/h3>/g)].map(m => m[1]);
@@ -215,7 +218,7 @@ async function accessFor(env, u) {
     until: null,
     expired: isExpired(u),
     unlocked,                                   // task id -> open until (from FAA test report codes)
-    reviewCodes: [...new Set(rows.map(r => r.code))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(c => ({ c, k: KTEXT[c] || '', task: c.split('.').slice(1, 3).join('.') })),
+    reviewCodes: [...new Set(rows.map(r => r.code))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(c => ({ c, k: KTEXT[c] || '', task: lessonOfCode(c) })),
     reviewUntil: rows.length ? Math.max(...rows.map(r => r.expires_at)) : null,
   };
 }
@@ -233,10 +236,11 @@ function parseAcsCodes(text) {
   for (let raw of found) {
     raw = raw.replace(/\s/g, '');
     const m = raw.match(/^PA\.([IVX]{1,4})\.([A-N])(?:\.([KR])(\d{1,2})([A-Z]?))?$/);
-    const task = m[1] + '.' + m[2];
-    if (!TASK_IDS.includes(task)) { bad.push(raw); continue; }
-    const code = m[3] ? `PA.${task}.${m[3]}${m[4]}${(m[5] || '').toLowerCase()}` : `PA.${task}`;
+    const acsTask = m[1] + '.' + m[2];
+    const code = m[3] ? `PA.${acsTask}.${m[3]}${m[4]}${(m[5] || '').toLowerCase()}` : `PA.${acsTask}`;
     if (m[3] && !KTEXT[code]) { bad.push(raw); continue; }
+    const task = lessonOfCode(code);   // the lesson that teaches it
+    if (!task || !TASK_IDS.includes(task)) { bad.push(raw); continue; }
     if (!out.some(o => o.code === code)) out.push({ code, task });
   }
   return { codes: out, bad: [...new Set(bad)] };
@@ -385,7 +389,7 @@ function landingFacts(env, site) {
 <p>An online ground school for the FAA Private Pilot Airplane (PAR) knowledge test, built lesson by lesson on the FAA's own test standard (the Private Pilot for Airplane Category Airman Certification Standards, FAA-S-ACS-6C), with the same testing supplement figures you are handed at the testing center.</p>
 ${f.price ? `<p><b>Price: ${e(f.price)} one-time.</b> No subscription. Course access doesn't expire, for as long as the course is offered. Full refund within ${f.refundDays} days, as long as no completion certificate has been issued.</p>` : ''}
 <h2>What's in the course</h2><ul>
-<li>${f.lessons} lessons, one for each task in the FAA Private Pilot ACS, taught one screen at a time with memory hooks and common test traps</li>
+<li>${f.lessons} ground lessons in the order you meet them in flight training, covering every knowledge and risk management element in the FAA Private Pilot ACS, taught one screen at a time with memory hooks and common test traps</li>
 <li>${f.questions} practice questions, each tagged with the ACS code the FAA prints on your test report</li>
 <li>Full 60-question practice exams with a 2.5-hour limit, plus 20-question exams</li>
 <li>${f.flashcards} flashcards, one deck per lesson</li>
@@ -472,7 +476,7 @@ async function api(req, env, url) {
   if (p === '/config' && m === 'GET') {
     const sup = await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE role='super'`).first();
     return json({ payments: publicPayments(env), coursePrice: env.COURSE_PRICE || '', refundDays: REFUND_DAYS, group: groupPricing(env), schoolName: env.SCHOOL_NAME || BRAND, counts: { videos: COURSE_VIDEOS, lessons: TASK_IDS.length, questions: Q.length, flashcards: FLASH_IDS.size, figures: Q.filter(q => q.fig).length, practiceTests: Object.keys(PRACTICE_TESTS).length, sample: SAMPLE_TEST.length }, completion: COMPLETION, needsSetup: sup.n === 0, termsVersion: termsVersion(env), notice: SHORT_NOTICE, accessDays: ACCESS_DAYS, reviewDays: REVIEW_DAYS, reactivateDays: REACTIVATE_DAYS, maxAccessDays: MAX_ACCESS_DAYS,
-      exam: { full: { minutes: EXAM.full.minutes, n: Object.values(EXAM.full.counts).reduce((a, b) => a + b, 0) }, short: { minutes: EXAM.short.minutes, n: Object.values(EXAM.short.counts).reduce((a, b) => a + b, 0) },
+      exam: { areas: Object.entries(EXAM.full.counts).map(([id, n]) => ({ id, name: ACS_AREA_NAMES[id] || id, n })), full: { minutes: EXAM.full.minutes, n: Object.values(EXAM.full.counts).reduce((a, b) => a + b, 0) }, short: { minutes: EXAM.short.minutes, n: Object.values(EXAM.short.counts).reduce((a, b) => a + b, 0) },
         tests: Object.entries(PRACTICE_TESTS).map(([id, t]) => ({ id, name: t.name, minutes: t.minutes, n: t.qs.length })) } });
   }
   if (p === '/terms' && m === 'GET') return json({ version: termsVersion(env), html: termsHtmlBody(env) });
@@ -838,10 +842,10 @@ async function api(req, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': await createSession(env, req, user.id) });
   }
   const acc = await accessFor(env, user);
-  if ((mm = p.match(/^\/deep\/([IV]+\.[A-F])$/)) && m === 'GET') {
+  if ((mm = p.match(/^\/deep\/(G\d{1,2})$/)) && m === 'GET') {
     const t = TASKS.find(x => x.id === mm[1]); if (!t) fail(404, 'Lesson not found.');
     const ki = c => { const i = (EXTRAS_K[t.id] || []).indexOf(c); return i < 0 ? 999 : i; };
-    return json({ task: t.id, title: t.title, k: Object.fromEntries((EXTRAS_K[t.id] || []).map(c => [c, KTEXT['PA.' + t.id + '.' + c] || ''])),
+    return json({ task: t.id, title: t.title, k: Object.fromEntries((EXTRAS_K[t.id] || []).map(c => [c, KTEXT['PA.' + c] || ''])),
       blocks: (DEEP[t.id] || []).map(b => ({ k: b.k.slice().sort((x, y) => ki(x) - ki(y)), h: b.h, b: b.b, src: b.src })) });
   }
   if (p === '/lessons' && m === 'GET') {
@@ -851,7 +855,7 @@ async function api(req, env, url) {
   }
   // The "How this course works" intro lesson (not an ACS task) is recorded as read under the id INTRO.
   if (p === '/intro/done' && m === 'POST') { await env.DB.prepare('INSERT OR IGNORE INTO lesson_reads (user_id, task_id, read_at) VALUES (?,?,?)').bind(user.id, 'INTRO', now()).run(); return json({ ok: true }); }
-  if ((mm = p.match(/^\/lessons\/([IV]+\.[A-F])\/read$/)) && m === 'POST') {
+  if ((mm = p.match(/^\/lessons\/(G\d{1,2})\/read$/)) && m === 'POST') {
     if (!TASK_IDS.includes(mm[1])) fail(404, 'Unknown lesson.');
     if (!canUseTask(user, acc, mm[1])) fail(403, taskLockMsg(user, acc, mm[1]));
     const b = await body(req);
@@ -909,9 +913,9 @@ async function api(req, env, url) {
     const b = await body(req);
     let qs;
     if (b.scope === 'task') { if (!TASK_IDS.includes(b.id)) fail(404, 'Unknown task.'); if (!canUseTask(user, acc, b.id)) fail(403, taskLockMsg(user, acc, b.id)); qs = Q.filter(q => q.task === b.id); }
-    else if (b.scope === 'area') { if (!AREAS.some(a => a.id === b.id)) fail(404, 'Unknown area.'); if (isExpired(user)) fail(403, EXPIRED_MSG);
+    else if (b.scope === 'area') { if (!AREAS.some(a => a.id === b.id)) fail(404, 'Unknown stage.'); if (isExpired(user)) fail(403, EXPIRED_MSG);
       // Area practice uses only the lessons this student has opened so far.
-      qs = Q.filter(q => q.area === b.id && canUseTask(user, acc, q.task));
+      qs = Q.filter(q => q.stage === b.id && canUseTask(user, acc, q.task));
       if (!qs.length) { const first = AREAS.find(a => a.id === b.id).tasks[0].id; fail(403, orderMsg(acc, first)); } }
     else if (b.scope === 'missed') {
       const codes = new Set((Array.isArray(b.codes) ? b.codes : []).slice(0, 80));
@@ -924,7 +928,7 @@ async function api(req, env, url) {
       if (!acc.reviewCodes.length) fail(400, 'Enter the codes from your FAA test report first.');
       const elems = new Set(acc.reviewCodes.map(r => r.c));
       const tasks = new Set(acc.reviewCodes.map(r => r.task));
-      const exact = Q.filter(q => elems.has(q.c) || (elems.has('PA.' + q.task)));
+      const exact = Q.filter(q => elems.has(q.c) || [...elems].some(e => q.c.startsWith(e + '.')));
       const fill = shuffle(Q.filter(q => tasks.has(q.task) && !exact.includes(q)));
       qs = exact.concat(fill.slice(0, Math.max(0, 40 - exact.length))).slice(0, 60);
     } else fail(400, 'Unknown quiz type.');
@@ -1066,7 +1070,7 @@ async function api(req, env, url) {
   if (p === '/study/time' && m === 'POST') {
     if (user.role !== 'student') return json({ ok: true });
     const b = await body(req), subj = String(b.subject || ''), sec = Math.max(0, Math.min(60, parseInt(b.seconds, 10) || 0));
-    if (!sec || !(/^[IVX]+\.[A-Z]$/.test(subj) ? TASK_IDS.includes(subj) : ['exam', 'cards', 'intro', 'review'].includes(subj))) return json({ ok: true });
+    if (!sec || !(/^G\d+$/.test(subj) ? TASK_IDS.includes(subj) : ['exam', 'cards', 'intro', 'review'].includes(subj))) return json({ ok: true });
     const day = todayYmd(env), t = now();
     await env.DB.prepare(`INSERT INTO study_time (user_id,day,subject,seconds,first_at,last_at) VALUES (?,?,?,?,?,?)
       ON CONFLICT(user_id,day,subject) DO UPDATE SET seconds=MIN(seconds+excluded.seconds, 57600), last_at=excluded.last_at`).bind(user.id, day, subj, sec, t - sec * 1000, t).run();
@@ -1278,7 +1282,7 @@ async function api(req, env, url) {
     if (user.role !== 'super') fail(403, 'Beta testers test the student and instructor sides. Use the Student or Instructor button in the yellow test mode bar.');
     const r = await practiceRoute(env, req, user, p, m);
     if (r) return r;
-    return sandboxRoute({ env, user, req, p, m, url, body, json, fail, now, makeCode, randomId: () => hex(randomBytes(12)), TASKS, TASK_IDS, KTEXT, bank: bankPayload,
+    return sandboxRoute({ env, user, req, p, m, url, body, json, fail, now, makeCode, randomId: () => hex(randomBytes(12)), TASKS, TASK_IDS, KTEXT, lessonOfCode, bank: bankPayload,
       practiceList: (assign, instName) => practiceList(env, user, assign, instName), isPractice: id => isPracticeOf(env, user, id), deletePractice: () => deletePracticeOf(env, user.id),
       practiceInstructors: () => practiceInstructors(env, user),
       certPdf: async (cert) => pdfResponse(await buildCertificatePdf(env, req, cert), `certificate-${cert.cert_no}.pdf`, url.searchParams.get('download') !== '1'),
@@ -1769,7 +1773,7 @@ function sanitizePicks(picks, total) {
 function weakSpots(byTask) {
   return Object.entries(byTask).filter(([, v]) => v.missed.length).map(([task, v]) => {
     const t = TASKS.find(x => x.id === task);
-    return { task, title: t ? t.title : task, area: task.split('.')[0], right: v.right, total: v.total, pct: Math.round(v.right / v.total * 100),
+    return { task, title: t ? t.title : task, area: t ? t.area : '', right: v.right, total: v.total, pct: Math.round(v.right / v.total * 100),
       missed: v.missed.sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).map(c => ({ c, k: KTEXT[c] || '' })) };
   }).sort((x, y) => x.pct - y.pct || y.total - x.total);
 }
@@ -1892,7 +1896,7 @@ async function seedCohort(env, owner, inst) {
       st.push(env.DB.prepare(`INSERT INTO attempts (id,user_id,kind,scope,scope_id,key_json,picks_json,total,correct,pct,missed_json,started_at,deadline,finished_at) VALUES (?,?,'exam','full',NULL,'[]','[]',60,?,?,?,?,?,?)`).bind(uid(), id, correct, pct, JSON.stringify(miss), at - 5400e3, at + 1800e3, at)); });
     if (c.cert) st.push(env.DB.prepare('INSERT INTO certificates (cert_no,user_id,name,instructor_name,exam_pct,issued_at) VALUES (?,?,?,?,?,?)').bind('SAMPLE-' + new Date(T).getUTCFullYear() + '-' + makeCode(8).replace('-', ''), id, c.name, inst.name, Math.max(...c.exams), T - 4 * DAY));
     if (c.faa) st.push(env.DB.prepare('UPDATE users SET faa_result=?, faa_result_at=? WHERE id=?').bind(c.faa, T - 2 * DAY, id));
-    (c.codes || []).forEach(code => st.push(env.DB.prepare('INSERT INTO review_codes (user_id,code,task_id,created_at,expires_at) VALUES (?,?,?,?,?)').bind(id, code, code.split('.').slice(1, 3).join('.'), T - 2 * DAY + 600e3, REVIEW_OPEN)));
+    (c.codes || []).forEach(code => st.push(env.DB.prepare('INSERT INTO review_codes (user_id,code,task_id,created_at,expires_at) VALUES (?,?,?,?,?)').bind(id, code, lessonOfCode(code), T - 2 * DAY + 600e3, REVIEW_OPEN)));
     if (st.length) await env.DB.batch(st);
     for (const q of [c.ask, c.asked].filter(Boolean)) {
       const at = T - (q === c.ask ? 1 : 5) * DAY;

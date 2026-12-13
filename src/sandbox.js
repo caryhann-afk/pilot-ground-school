@@ -70,10 +70,10 @@ export async function sandboxRoute(ctx) {
     const s = studentById(+mm[1]);
     const weak = Object.entries(s.missed).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([c, n]) => ({ c, n, k: KTEXT[c] || '' }));
     const open = s.review.filter(r => r.created_at + REVIEW_DAYS * DAY > T);
-    const unlocked = {}; open.forEach(r => { const t = r.code.split('.').slice(1, 3).join('.'); unlocked[t] = Math.max(unlocked[t] || 0, r.created_at + REVIEW_DAYS * DAY); });
+    const unlocked = {}; open.forEach(r => { const t = ctx.lessonOfCode(r.code); unlocked[t] = Math.max(unlocked[t] || 0, r.created_at + REVIEW_DAYS * DAY); });
     const react = s.react && !s.react.used && !s.react.revoked && s.react.expires_at > T ? s.react : null;
     return json({ student: { id: s.id, name: s.name, email: s.email, active: s.active, created_at: s.created_at, last_seen: s.last_seen, beta: false }, progress: progress(s), tasks: TASKS, weak, now: T,
-      access: { until: s.access_until, expired: expired(s), unlocked, reviewCodes: [...new Set(open.map(r => r.code))].map(c => ({ c, k: KTEXT[c] || '', task: c.split('.').slice(1, 3).join('.') })),
+      access: { until: s.access_until, expired: expired(s), unlocked, reviewCodes: [...new Set(open.map(r => r.code))].map(c => ({ c, k: KTEXT[c] || '', task: ctx.lessonOfCode(c) })),
         reviewUntil: open.length ? Math.max(...open.map(r => r.created_at + REVIEW_DAYS * DAY)) : null, reviewHistory: s.review.slice().reverse(), openReactivationCode: react } });
   }
   if ((mm = p.match(/^\/students\/(\d+)\/certificate$/)) && m === 'GET') {

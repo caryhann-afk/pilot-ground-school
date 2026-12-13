@@ -28,14 +28,14 @@ export async function buildRecord(env, userId, tasks, practiceTests) {
   const byDay = {};
   for (const r of time.results) (byDay[r.day] = byDay[r.day] || []).push(r);
   for (const [day, rows] of Object.entries(byDay)) {
-    const subj = rows.map(r => `${/^[IVX]+\.[A-Z]$/.test(r.subject) ? r.subject + ' ' + title(r.subject) : ({ exam: 'Practice exams', cards: 'Flashcards', intro: 'Orientation', review: 'Review plan' }[r.subject] || r.subject)} (${hm(r.seconds)})`).join('; ');
+    const subj = rows.map(r => `${/^G\d+$/.test(r.subject) ? 'Lesson ' + r.subject.slice(1) + ' ' + title(r.subject) : ({ exam: 'Practice exams', cards: 'Flashcards', intro: 'Orientation', review: 'Review plan' }[r.subject] || r.subject)} (${hm(r.seconds)})`).join('; ');
     const total = rows.reduce((a, r) => a + r.seconds, 0), first = Math.min(...rows.map(r => r.first_at || Infinity));
     log.push({ at: first === Infinity ? Date.parse(day) : first, kind: 'Study session', what: `${day}: ${subj}`, grade: hm(total) + ' h' });
   }
   for (const r of reads.results) if (r.task_id === 'INTRO') log.push({ at: r.read_at, kind: 'Orientation', what: 'Completed Lesson 00, How this course works', grade: '' });
-    else if (/^[IVX]+\.[A-Z]$/.test(r.task_id)) log.push({ at: r.read_at, kind: 'Lesson completed', what: `${r.task_id} ${title(r.task_id)}`, grade: '' });
+    else if (/^G\d+$/.test(r.task_id)) log.push({ at: r.read_at, kind: 'Lesson completed', what: `Lesson ${r.task_id.slice(1)} ${title(r.task_id)}`, grade: '' });
   for (const a of att.results) {
-    const name = a.kind === 'quiz' ? (a.scope === 'task' ? `Section quiz ${a.scope_id} ${title(a.scope_id)}` : a.scope === 'area' ? `Area ${a.scope_id} practice quiz` : `Focused practice quiz`)
+    const name = a.kind === 'quiz' ? (a.scope === 'task' ? `Section quiz, Lesson ${String(a.scope_id).slice(1)} ${title(a.scope_id)}` : a.scope === 'area' ? `Stage ${a.scope_id} knowledge review` : `Focused practice quiz`)
       : a.scope === 'full' ? 'Full practice exam (60 questions)' : a.scope === 'short' ? 'Short practice exam (20 questions)' : (practiceTests[a.scope] || {}).name || 'Practice test';
     log.push({ at: a.finished_at, kind: 'Test', what: name, grade: `${a.pct}% (${a.correct}/${a.total})` });
   }
@@ -50,7 +50,7 @@ export async function buildRecord(env, userId, tasks, practiceTests) {
   const best = {};
   for (const a of att.results) if (a.kind === 'quiz' && a.scope === 'task') best[a.scope_id] = Math.max(best[a.scope_id] ?? -1, a.pct);
   const read = Object.fromEntries(reads.results.map(r => [r.task_id, r.read_at]));
-  const subjects = tasks.map(t => ({ id: t.id, title: t.title, seconds: perSubject[t.id] || 0, completedAt: read[t.id] || null, bestQuiz: best[t.id] ?? null }));
+  const subjects = tasks.map(t => ({ id: t.id, title: t.title, planned: t.hours || 0, seconds: perSubject[t.id] || 0, completedAt: read[t.id] || null, bestQuiz: best[t.id] ?? null }));
   const status = u.record_status || (cert ? 'graduated' : 'enrolled');
   const statusAt = u.record_status_at || (cert ? cert.issued_at : null);
   return { student: { id: u.id, name: u.name, email: u.email, enrolledAt: u.created_at, instructor: inst ? inst.name : null, group: u.group_code || null },
