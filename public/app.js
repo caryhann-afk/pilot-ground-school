@@ -1696,6 +1696,97 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 const cssVar = (n, fb) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || fb;
 const ANIMS = {
+  // Drag curve: parasite drag ~ V², induced drag ~ 1/V². Total is lowest where they are equal (L/Dmax).
+  // Teaching model scaled so L/Dmax falls at 70 kt; not data for any airplane.
+  drag: {
+    html: () => `<h4>Parasite, induced, and total drag</h4>
+      <p class="muted tool-lead">Watch the airspeed sweep from slow to fast, then drag the slider yourself.</p>
+      <canvas class="anim-cv" width="720" height="420" aria-label="Animated drag chart. As airspeed increases, the induced drag curve falls and the parasite drag curve rises. The total drag curve is U-shaped, lowest where the two cross, at the best lift-to-drag speed."></canvas>
+      <div class="anim-read" aria-live="polite"><span class="ar-state"></span></div>
+      <label class="anim-sl">Airspeed <b class="v-spd"></b><input type="range" class="s-spd" min="45" max="130" step="1" value="70"></label>
+      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn smallbtn a-play">Watch it again</button></div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">A simplified model for learning, not data for any airplane.</p>`,
+    bind(el) {
+      const cv = el.querySelector('canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height, sV = el.querySelector('.s-spd');
+      const VB = 70, Vmin = 45, Vmax = 130, Dmax = 4.2;
+      const par = v => (v / VB) ** 2, ind = v => (VB / v) ** 2, tot = v => par(v) + ind(v);
+      const L = 60, R = W - 20, T = 20, B = H - 60;
+      const X = v => L + (v - Vmin) / (Vmax - Vmin) * (R - L), Y = d => B - Math.min(d, Dmax) / Dmax * (B - T);
+      let auto = !reduceMotion(), t0 = performance.now();
+      const C = { par: '#C9731A', ind: '#7A4FB5', tot: '#1373BE' };
+      const curve = (f, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let v = Vmin; v <= Vmax; v += 1) { const y = Y(f(v)); v === Vmin ? g.moveTo(X(v), y) : g.lineTo(X(v), y); } g.stroke(); };
+      const frame = now => {
+        if (!el.isConnected) return; requestAnimationFrame(frame); if (!el.offsetParent) return;
+        if (auto) { const p = ((now - t0) / 1000) % 12, f = p < 6 ? p / 6 : p < 7 ? 1 : p < 11 ? 1 - (p - 7) / 4 * (1 - (VB - Vmin) / (Vmax - Vmin)) : (VB - Vmin) / (Vmax - Vmin); sV.value = Math.round(Vmin + f * (Vmax - Vmin)); }
+        const v = +sV.value, ink = cssVar('--ink', '#18212C'), mu = cssVar('--muted', '#56606C');
+        el.querySelector('.v-spd').textContent = v + ' kt';
+        const st = el.querySelector('.ar-state');
+        st.textContent = Math.abs(v - VB) <= 3 ? 'Best lift-to-drag (L/Dmax): parasite and induced drag are equal, total drag is lowest, and the airplane glides farthest.'
+          : v < VB ? `Slower than L/Dmax: induced drag (high angle of attack) is the bigger part, so total drag rises as you slow down. ${v < 55 ? 'Near the stall, more drag needs more power: this is the region of reversed command.' : ''}`
+          : 'Faster than L/Dmax: parasite drag is the bigger part, and it keeps growing with the square of the airspeed.';
+        g.clearRect(0, 0, W, H);
+        g.strokeStyle = mu; g.lineWidth = 2; g.beginPath(); g.moveTo(L, T); g.lineTo(L, B); g.lineTo(R, B); g.stroke();
+        g.fillStyle = mu; g.font = '600 17px system-ui,sans-serif'; g.fillText('Airspeed →', R - 100, B + 26); g.save(); g.translate(22, B - 10); g.rotate(-Math.PI / 2); g.fillText('Drag →', 0, 0); g.restore();
+        // L/Dmax marker
+        g.setLineDash([5, 5]); g.strokeStyle = mu; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(VB), T); g.lineTo(X(VB), B); g.stroke(); g.setLineDash([]);
+        g.fillStyle = mu; g.textAlign = 'center'; g.fillText('L/Dmax', X(VB), B + 26); g.textAlign = 'left';
+        curve(par, C.par, 3); curve(ind, C.ind, 3); curve(tot, C.tot, 5);
+        g.font = '700 18px system-ui,sans-serif';
+        g.fillStyle = C.tot; g.fillText('Total drag', X(100), Y(tot(100)) - 14);
+        g.fillStyle = C.par; g.fillText('Parasite', X(118), Y(par(118)) + 28);
+        g.fillStyle = C.ind; g.fillText('Induced', X(92), Y(ind(92)) - 10);
+        // moving airspeed line and dots
+        g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), B); g.stroke();
+        for (const [f, col] of [[par, C.par], [ind, C.ind], [tot, C.tot]]) { g.fillStyle = col; g.beginPath(); g.arc(X(v), Y(f(v)), 8, 0, 7); g.fill(); }
+      };
+      requestAnimationFrame(frame);
+      sV.addEventListener('input', () => { auto = false; });
+      el.querySelector('.a-play').onclick = () => { auto = true; t0 = performance.now(); };
+    },
+  },
+  // Bernoulli's principle: a venturi tube. The same air must pass the narrow throat, so it speeds up and its pressure drops.
+  venturi: {
+    tag: 'Watch it',
+    html: () => `<h4>Bernoulli's principle in a venturi tube</h4>
+      <p class="muted tool-lead">Watch the air speed up in the narrow throat, and watch the pressure gauges.</p>
+      <canvas class="anim-cv" width="720" height="330" aria-label="Animated venturi tube. Air enters from the left, speeds up through the narrow middle, and slows down again at the wide right end. Pressure gauges show lower pressure in the narrow middle and higher pressure at the wide ends."></canvas>
+      <label class="anim-sl">How narrow the throat is <b class="v-thr"></b><input type="range" class="s-thr" min="0" max="60" step="1" value="45"></label>
+      <p class="anim-read" style="min-height:0"></p>`,
+    bind(el) {
+      const cv = el.querySelector('canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height, sT = el.querySelector('.s-thr');
+      const mid = 130, R0 = 100;                       // centerline and half-height of the wide ends
+      const half = x => { const pinch = +sT.value / 100, u = (x - W / 2) / 150; return R0 * (1 - pinch * Math.exp(-u * u)); };
+      const P = []; for (let i = 0; i < 90; i++) P.push({ x: Math.random() * W, f: (Math.random() * 2 - 1) * 0.9 });
+      let last = performance.now();
+      const gauge = (x, y, frac, label) => { // frac 0..1 = pressure
+        g.lineWidth = 3; g.strokeStyle = cssVar('--ink', '#18212C'); g.fillStyle = cssVar('--surface', '#fff');
+        g.beginPath(); g.arc(x, y, 30, 0, 7); g.fill(); g.stroke();
+        const an = Math.PI * (0.8 + frac * 1.4); g.strokeStyle = frac < 0.6 ? '#B03737' : '#1373BE'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + 22 * Math.cos(an), y + 22 * Math.sin(an)); g.stroke();
+        g.fillStyle = cssVar('--muted', '#56606C'); g.font = '600 16px system-ui,sans-serif'; g.textAlign = 'center'; g.font = '700 17px system-ui,sans-serif'; g.fillText(label, x, y - 40); g.textAlign = 'left'; };
+      const frame = now => {
+        if (!el.isConnected) return; requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!el.offsetParent) return;
+        const th = half(W / 2), ratio = R0 / th;       // speed ratio in the throat (continuity)
+        el.querySelector('.v-thr').textContent = Math.round(+sT.value) + '%';
+        el.querySelector('.anim-read').textContent = +sT.value < 3 ? 'No narrowing: the air keeps the same speed and the same pressure all the way through.' : `In the throat the air moves about ${ratio.toFixed(1)} times as fast, and its pressure drops. At the wide end it slows down again and the pressure comes back up.`;
+        g.clearRect(0, 0, W, H);
+        // tube walls
+        g.fillStyle = cssVar('--line', '#D5DBE2');
+        g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= W; x += 6) g.lineTo(x, mid + 40 - half(x)); g.lineTo(W, 0); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, mid + 40 + half(x)); g.lineTo(W, H); g.closePath(); g.fill();
+        // air particles: speed proportional to R0 / half-height
+        for (const p of P) { const h = half(p.x); p.x += 140 * (R0 / h) * dt; if (p.x > W + 8) { p.x = -8; p.f = (Math.random() * 2 - 1) * 0.9; }
+          const y = mid + 40 + p.f * h, fast = R0 / h;
+          g.strokeStyle = fast > 1.4 ? '#B03737' : '#1373BE'; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x - 10 * fast, y); g.stroke(); }
+        gauge(110, 62, 0.85, 'slow · higher pressure');
+        gauge(W / 2, 62, Math.max(0.1, 0.85 - (ratio - 1) * 0.35), 'fast · lower pressure');
+        gauge(W - 110, 62, 0.85, 'slow · higher pressure');
+        g.fillStyle = cssVar('--muted', '#56606C'); g.font = '600 17px system-ui,sans-serif'; g.fillText('air in →', 12, H - 10);
+      };
+      requestAnimationFrame(frame);
+    },
+  },
   // How a wing makes lift: airflow over an airfoil at the chosen angle of attack and airspeed. Lift ~ CL × V².
   // A simple teaching model: CL rises about 0.1 per degree from -2° and peaks at the critical angle (16°), then falls.
   // Calibrated so that 4° at 100 kt makes lift equal to weight, which puts the 1 G stall speed near 58 kt.
@@ -1841,6 +1932,9 @@ function enhanceLesson(t) {
   const eq = $('end-quiz'); if (eq) eq.onclick = () => $('tq').click();
   const ec = $('end-cards'); if (ec) ec.onclick = () => go('cards', { deck: t.id });
   box.querySelectorAll('.tool[data-tool]').forEach(el => TOOLS[el.dataset.tool].bind(el));
+  // Motion graphics placed inside the reading: <div class="anim-slot" data-anim="name"></div>
+  box.querySelectorAll('.anim-slot[data-anim]').forEach(sl => { const n = sl.dataset.anim; if (!ANIMS[n]) return sl.remove();
+    sl.outerHTML = `<section class="anim" data-anim="${n}"><div class="tool-tag">${ANIMS[n].tag || 'Watch, then try it'}</div>${ANIMS[n].html()}</section>`; });
   box.querySelectorAll('.anim[data-anim]').forEach(el => ANIMS[el.dataset.anim].bind(el));
   box.querySelectorAll('.tool[data-game]').forEach(el => bindGame(el, x.games[el.dataset.game]));
   lessonModeSwitch(t);

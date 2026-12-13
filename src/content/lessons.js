@@ -26,15 +26,38 @@ const BODY = {
 
 <h3>How a wing makes lift <span class="code">I.F.K3</span></h3>
 <p>A wing is an <b>airfoil</b>. The <b>chord line</b> is an imaginary straight line from its leading edge to its trailing edge, and <b>camber</b> is the curve of its upper and lower surfaces. The <b>angle of attack</b> (AOA) is the angle between the chord line and the relative wind. It is not the same as the airplane's pitch attitude: a nose-high airplane that is sinking can have a large angle of attack.</p>
-<p>Air flowing over the curved upper surface speeds up and its pressure drops (<b>Bernoulli's principle</b>), while the wing also deflects air downward and the air pushes back up on the wing (<b>Newton's third law</b>). Both describe the same lift.</p>
+<p>Two laws of physics explain how the wing makes that lift. They are not competing theories. They are two ways of describing the same airflow, and the FAA teaches both.</p>
+
+<h4>Bernoulli's principle: faster air, lower pressure</h4>
+<p>Daniel Bernoulli, an 18th-century Swiss scientist, showed that in a moving fluid, <b>as the speed goes up, the pressure goes down</b>. Air is a fluid. Its total energy stays the same, so when more of that energy goes into motion, less is left to press on the surfaces around it.</p>
+<p>The classic demonstration is a <b>venturi tube</b>: a tube that narrows in the middle. The same amount of air must get through the narrow throat as through the wide ends, so it speeds up in the throat, and the pressure there drops.</p>
+<div class="anim-slot" data-anim="venturi"></div>
+<p>A cambered wing works like half of a venturi. Air flowing over the curved upper surface speeds up, so the pressure above the wing drops below the pressure under it. That pressure difference, acting over the whole wing area, pushes the wing up. Most of a wing's lift comes from the <b>lower pressure on top</b>, not from extra pressure underneath.</p>
+<div class="fact"><b>A common myth:</b> you may hear that air over the top must "catch up" with air underneath because it has farther to go. That is not true. The air over the top actually reaches the trailing edge <b>before</b> the air underneath. The speed difference is real; the "equal time" explanation for it is not.</div>
+
+<h4>Newton's third law: push air down, the air pushes the wing up</h4>
+<p>Sir Isaac Newton's third law says that <b>for every action there is an equal and opposite reaction</b>. A wing at a positive angle of attack turns a huge mass of air downward behind it. This is called <b>downwash</b>. To push that air down, the wing has to exert a force on it, and the air pushes back on the wing with an equal force in the opposite direction: up. That reaction is lift.</p>
+<p>This is also why <b>angle of attack</b> matters so much. A higher angle of attack turns more air downward and makes more lift, until the critical angle of attack, where the air can no longer follow the wing.</p>
+
+<h4>How these two laws show up in your flying</h4>
+<ul>
+<li><b>Lift.</b> Both laws are at work on every wing on every flight: lower pressure above, air deflected down behind.</li>
+<li><b>Thrust.</b> A propeller is a rotating wing. Its blades make "lift" pointed forward, and they throw a large mass of air backward, which pushes the airplane forward (Newton's third law).</li>
+<li><b>Carburetor icing.</b> A carburetor uses a venturi to draw fuel into the air. The pressure drop in the venturi, plus fuel evaporating, can cool the air by as much as 70 °F, so carburetor ice can form even on a warm, humid day. You will learn more in Lesson 2.</li>
+<li><b>Instruments.</b> Some airplanes use a venturi on the outside of the fuselage to create suction for the gyroscopic instruments. The airspeed indicator also works from moving air: it measures the difference between ram air pressure in the pitot tube and still air pressure at the static port.</li>
+<li><b>Wingtip vortices and wake turbulence.</b> High pressure under the wing spills around the tip toward the low pressure on top, and that air rolls up into vortices behind each wingtip. They are strongest behind an airplane that is <b>heavy, clean (gear and flaps up), and slow</b>, because it is working at a high angle of attack.</li>
+<li><b>Ground effect.</b> Within about one wingspan of the ground, the ground interferes with the downwash and the wingtip vortices. Induced drag drops, so the airplane may float on landing, or lift off before it can climb on takeoff.</li>
+</ul>
 <div class="fact"><b>What lift depends on:</b> angle of attack, airspeed, air density, and wing area. Lift changes with the <b>square of the airspeed</b>: double the speed and, at the same angle of attack, lift is four times as great. Thinner air (high altitude, high temperature, high humidity) makes less lift at the same indicated airspeed and angle of attack.</div>
 <p>As angle of attack increases, lift increases, up to the <b>critical angle of attack</b>. Beyond it, the air can no longer follow the upper surface smoothly, it separates, and lift drops sharply: the wing <b>stalls</b>. A wing can stall at any airspeed, any attitude, and any power setting, because a stall is about angle of attack. The only way to recover is to <b>reduce the angle of attack</b>.</p>
+<div class="anim-slot" data-anim="lift"></div>
 
 <h3>Drag <span class="code">I.F.K3</span></h3>
 <p>Total drag is the sum of two kinds:</p>
 <ul><li><b>Parasite drag</b> comes from the airplane moving through the air: <b>form drag</b> (its shape), <b>interference drag</b> (where airflows meet, such as the wing root), and <b>skin friction drag</b> (the surface). It increases with the square of the airspeed.</li>
 <li><b>Induced drag</b> is the by-product of making lift. It is greatest at <b>low airspeed and high angle of attack</b>, and it decreases as airspeed increases. It is also what creates <b>wingtip vortices</b>.</li></ul>
 <p>Because one rises with speed and the other falls, total drag is lowest at one airspeed. That speed gives the <b>best lift-to-drag ratio</b> (L/D<sub>max</sub>), which is also where the airplane glides farthest. In your airplane it is close to the published best glide speed.</p>
+<div class="anim-slot" data-anim="drag"></div>
 
 <h3>The three axes and the primary flight controls <span class="code">I.G.K1a</span></h3>
 <figure class="ldia"><svg viewBox="0 0 420 250" role="img" aria-label="The three axes of an airplane, all passing through the center of gravity: the longitudinal axis nose to tail, controlled by the ailerons for roll; the lateral axis wingtip to wingtip, controlled by the elevator for pitch; and the vertical axis, controlled by the rudder for yaw.">
