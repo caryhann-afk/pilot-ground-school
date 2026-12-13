@@ -24,6 +24,7 @@ export const EXTRAS = {
     'Flaps add lift and drag for slower, steeper approaches. Trim tabs move opposite the surface; fly the attitude first, then trim.',
     'PAVE: Pilot (IMSAFE), Aircraft, enVironment, External pressures. Set personal minimums before you need them.',
     'External pressures push you to accept risk. Plan alternatives ahead, and use Perceive, Process, Perform in flight.'],
+  anims: { 1: 'lift' },
   hooks: { 3: 'Ailerons roll, elevator pitches, rudder yaws: "A-E-R, roll-pitch-yaw."', 5: 'PAVE before every flight; IMSAFE before every PAVE.' },
   traps: ['Angle of attack is chord line to relative wind, not the nose\'s angle to the horizon.',
     'A stall is caused by exceeding the critical angle of attack, not by low airspeed alone.',

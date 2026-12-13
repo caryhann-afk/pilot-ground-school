@@ -1405,3 +1405,13 @@ tr.comm-det td{background:var(--sky)}
 .lf-cg{fill:var(--surface);stroke:var(--ink);stroke-width:3}
 .lf-ail{fill:#1373BE;opacity:.8}.lf-elev{fill:#2D7A4C;opacity:.8}
 .ldia text{font:600 13.5px system-ui,sans-serif}.lf-t1{fill:#1373BE}.lf-t2{fill:#2D7A4C}.lf-t3{fill:#9A2B76}
+
+/* Motion graphics in lessons */
+.anim{margin:14px 0 18px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--blue);background:color-mix(in srgb,var(--blue) 5%,var(--surface))}
+.anim h4{margin:6px 0 2px;font-size:17px}
+.anim-cv{display:block;width:100%;height:auto;margin:8px 0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.anim-read{display:flex;flex-direction:column;gap:4px;font-size:14.5px;min-height:62px}.ar-state{font-weight:600}.ar-state.warn{color:#C9731A}.ar-state.bad{color:#B03737}
+.anim-bar{margin:8px 0;font-size:13px;color:var(--muted)}.ab-track{position:relative;height:12px;background:var(--line);border-radius:6px;margin-top:4px;overflow:hidden}
+.ab-fill{position:absolute;left:0;top:0;bottom:0;background:#1373BE;border-radius:6px;transition:width .15s}.ab-fill.lo{background:#C9731A}
+.ab-w{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink);z-index:1}
+.anim-sl{display:flex;flex-direction:column;gap:2px;font-size:14.5px;margin:8px 0}.anim-sl b{font-variant-numeric:tabular-nums}.anim-sl input{width:100%;min-height:32px}

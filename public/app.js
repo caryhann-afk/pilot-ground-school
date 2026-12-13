@@ -1691,15 +1691,130 @@ const INTRO_VIDEO = '';
 const videoHtml = (name, label) => `<figure class="lvid"><video controls playsinline preload="none" poster="/course-video/${name}.jpg" src="/course-video/${name}.mp4" aria-label="${esc(label)}"></video><figcaption>Video: ${esc(label)} · captions are on screen</figcaption></figure>`;
 // Leaving a screen stops its video.
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#st-next, #st-prev, #fl-back, #fl-one, header nav')) document.querySelectorAll('video').forEach(v => v.pause()); });
+/* ---------------- motion graphics in lessons ----------------
+   extras.js: anims: { sectionIndex: name }. Each is always shown (not folded) and animates only while visible. */
+const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+const cssVar = (n, fb) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || fb;
+const ANIMS = {
+  // How a wing makes lift: airflow over an airfoil at the chosen angle of attack and airspeed. Lift ~ CL × V².
+  // A simple teaching model: CL rises about 0.1 per degree from -2° and peaks at the critical angle (16°), then falls.
+  // Calibrated so that 4° at 100 kt makes lift equal to weight, which puts the 1 G stall speed near 58 kt.
+  lift: {
+    html: () => `<h4>Angle of attack, airspeed, and lift</h4>
+      <p class="muted tool-lead">Watch the pilot slow down while raising the nose to hold altitude, until the wing passes the critical angle of attack and stalls. Then drag the sliders yourself.</p>
+      <canvas class="anim-cv" width="720" height="400" aria-label="Animated airflow over a wing. Streamlines flow smoothly over the wing and bend downward behind it until the angle of attack passes the critical angle, when the flow separates from the upper surface and lift collapses."></canvas>
+      <div class="anim-read" aria-live="polite"><span class="ar-state"></span><span class="ar-lift"></span></div>
+      <div class="anim-bar"><span>Lift compared with weight</span><div class="ab-track"><i class="ab-w"></i><b class="ab-fill"></b></div></div>
+      <label class="anim-sl">Angle of attack <b class="v-aoa"></b><input type="range" class="s-aoa" min="0" max="22" step="0.5" value="4"></label>
+      <label class="anim-sl">Airspeed <b class="v-spd"></b><input type="range" class="s-spd" min="40" max="130" step="1" value="100"></label>
+      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn smallbtn a-play">Watch it again</button><button type="button" class="btn smallbtn a-hold">Hold altitude: find the angle of attack</button></div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">A simplified model for learning, not data for any airplane.</p>`,
+    bind(el) {
+      const cv = el.querySelector('canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+      const sA = el.querySelector('.s-aoa'), sV = el.querySelector('.s-spd'), CRIT = 16;
+      const CL = a => a <= CRIT ? 0.1 * (a + 2) : Math.max(0.55, 1.8 - (a - CRIT) * 0.2);
+      const liftRatio = (a, v) => CL(a) * v * v / (0.6 * 100 * 100);
+      // Streamlines: offsets above (negative) and below (positive) the wing.
+      const lines = [-150, -118, -90, -66, -46, -30, -18, 18, 34, 56, 84, 116];
+      let auto = !reduceMotion(), t0 = performance.now(), last = performance.now(), dash = 0, holdMsg = '';
+      const cx = 300, cy = 190, chord = 230, LE = -chord * 0.25, TE = chord * 0.75;
+      const thick = u => u <= 0 || u >= 1 ? 0 : 34 * Math.sqrt(u) * (1 - u) * 1.6;   // upper-surface hump, front-loaded
+      // height of a streamline at x
+      const rawD = (s, tn, stalled) => s < LE ? LE * tn * Math.exp((s - LE) / 90)          // upwash ahead of the wing
+        : s <= TE ? s * tn                                                                   // follows the wing
+        : TE * tn + tn * 90 * (1 - Math.exp(-(s - TE) / 70)) * (stalled ? 0.3 : 1);         // downwash behind it
+      const KW = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => [k * 12, Math.exp(-k * k / 6)]), KS = KW.reduce((t, k) => t + k[1], 0);
+      // height of a streamline at x (smoothed so the flow bends gently)
+      const flowY = (off, x, a, stalled) => {
+        const tn = Math.tan(Math.min(a, CRIT) * Math.PI / 180), s = x - cx, d = Math.abs(off);
+        let D = 0; for (const [dx, w] of KW) D += rawD(s + dx, tn, stalled) * w; D /= KS;
+        const u = (s - LE) / chord, f = Math.exp(-((d - 18) / 55));
+        let y = cy + off + D * Math.exp(-d / 150);
+        if (off < 0) y -= 30 * Math.exp(-(((u - 0.3) / 0.38) ** 2)) * f;   // flow rises over the curved top
+        else y += 6 * Math.exp(-(((u - 0.5) / 0.4) ** 2)) * f;
+        return y;
+      };
+      const sep = (off, x, stalled) => stalled && off < 0 && off > -70 && x - cx > LE + 20;
+      const airfoil = (a) => { const r = a * Math.PI / 180; g.save(); g.translate(cx, cy); g.rotate(r);
+        g.beginPath(); g.moveTo(LE, 0);
+        for (let i = 1; i <= 40; i++) { const u = i / 40; g.lineTo(LE + u * chord, -thick(u)); }
+        for (let i = 39; i >= 0; i--) { const u = i / 40; g.lineTo(LE + u * chord, 6 * Math.sin(Math.PI * u)); }
+        g.closePath(); g.fillStyle = cssVar('--ink', '#18212C'); g.globalAlpha = 0.9; g.fill(); g.globalAlpha = 1;
+        g.setLineDash([6, 5]); g.strokeStyle = '#C9731A'; g.lineWidth = 2; g.beginPath(); g.moveTo(LE - 60, 0); g.lineTo(TE + 50, 0); g.stroke(); g.setLineDash([]);
+        g.font = '600 19px system-ui,sans-serif'; g.lineWidth = 5; g.strokeStyle = cssVar('--surface', '#fff'); g.strokeText('chord line', TE - 40, 28); g.fillStyle = '#C9731A'; g.fillText('chord line', TE - 40, 28); g.restore(); };
+      const arrow = (x1, y1, x2, y2, col, w) => { g.strokeStyle = g.fillStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        const an = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 16 * Math.cos(an - 0.45), y2 - 16 * Math.sin(an - 0.45)); g.lineTo(x2 - 16 * Math.cos(an + 0.45), y2 - 16 * Math.sin(an + 0.45)); g.closePath(); g.fill(); };
+      const levelSpeed = a => Math.round(100 * Math.sqrt(0.6 / CL(a)));
+      const ink = () => cssVar('--ink', '#18212C'), muted = () => cssVar('--muted', '#56606C');
+      const frame = now => {
+        if (!el.isConnected) return;
+        requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!el.offsetParent) return;   // not on screen (another lesson screen is showing)
+        if (auto) { const p = ((now - t0) / 1000) % 18; let a;
+          if (p < 9) a = 4 + p / 9 * 12; else if (p < 10.5) a = 16 + (p - 9) / 1.5 * 4; else if (p < 13) a = 20; else if (p < 15) a = 20 - (p - 13) / 2 * 16; else a = 4;
+          sA.value = a.toFixed(1); sV.value = p < 9 ? levelSpeed(a) : p < 15 ? levelSpeed(CRIT) : Math.round(levelSpeed(CRIT) + (p - 15) / 3 * (100 - levelSpeed(CRIT))); }
+        const a = +sA.value, v = +sV.value, stalled = a > CRIT, L = liftRatio(a, v);
+        el.querySelector('.v-aoa').textContent = a.toFixed(1) + '°'; el.querySelector('.v-spd').textContent = v + ' kt';
+        el.querySelector('.ar-state').textContent = stalled ? 'STALL: the critical angle of attack is exceeded. Air separates from the top of the wing and lift collapses. Recover by lowering the angle of attack.' : a > CRIT - 3 ? 'Approaching the critical angle of attack: the airflow is about to separate.' : 'Smooth airflow. Air speeds up over the curved top, pressure drops, and the wing pushes air down behind it.';
+        el.querySelector('.ar-state').className = 'ar-state' + (stalled ? ' bad' : a > CRIT - 3 ? ' warn' : '');
+        el.querySelector('.ar-lift').textContent = holdMsg || `Lift is ${Math.round(L * 100)}% of weight: ${L > 1.05 ? 'the airplane climbs.' : L < 0.95 ? 'the airplane sinks.' : 'level flight.'}`;
+        el.querySelector('.ab-fill').style.width = Math.min(100, L / 2 * 100) + '%'; el.querySelector('.ab-fill').classList.toggle('lo', L < 0.95);
+        const shake = stalled ? (Math.random() - 0.5) * 3 : 0; dash += v * 2.2 * dt;
+        g.clearRect(0, 0, W, H); g.save(); g.translate(0, shake);
+        // lower pressure above the wing (blue glow), gone once the flow separates
+        const glow = stalled ? 0.05 : 0.05 + 0.3 * Math.min(1, a / CRIT);
+        const gr = g.createRadialGradient(cx - 10, cy - 40, 10, cx - 10, cy - 40, 200); gr.addColorStop(0, `rgba(19,115,190,${glow})`); gr.addColorStop(1, 'rgba(19,115,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        g.fillStyle = muted(); g.font = '600 17px system-ui,sans-serif';
+        if (!stalled) g.fillText('lower pressure, faster air', cx - 120, 30);
+        g.fillText('higher pressure', cx - 40, cy + 100);
+        arrow(18, H - 22, 130, H - 22, muted(), 3); g.fillStyle = muted(); g.font = '600 19px system-ui,sans-serif'; g.fillText('relative wind', 140, H - 16);
+        // streamlines with moving dashes; dashes above the wing move faster (faster air)
+        for (const off of lines) {
+          const above = off < 0, near = Math.abs(off) < 70;
+          g.lineWidth = near ? 2.6 : 1.8; g.setLineDash([14, 12]); g.lineDashOffset = -dash * (above && near ? 1.35 : 1);
+          g.strokeStyle = above ? 'rgba(19,115,190,.85)' : 'rgba(90,143,184,.75)'; g.beginPath();
+          let red = false;
+          for (let x = -10; x <= W + 10; x += 6) {
+            let y = flowY(off, x, a, stalled);
+            if (sep(off, x, stalled)) { const k = Math.min(1, (x - cx - LE - 20) / 120); y += k * (Math.sin(x / 14 + now / 90 + off) * 10 - 14);
+              if (!red) { g.stroke(); g.beginPath(); g.moveTo(x - 6, y); g.strokeStyle = '#B03737'; red = true; } }
+            x <= -10 ? g.moveTo(x, y) : g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+        g.setLineDash([]);
+        airfoil(a);
+        // lift arrow (perpendicular to relative wind) and AOA label
+        const len = Math.max(8, Math.min(140, L * 70));
+        arrow(cx, cy - 36, cx, cy - 36 - len, stalled ? '#B03737' : '#1373BE', 7);
+        g.font = '700 22px system-ui,sans-serif'; g.lineWidth = 6; g.strokeStyle = cssVar('--surface', '#fff'); g.strokeText('Lift', cx + 14, cy - 36 - Math.max(len, 30) + 22); g.fillStyle = stalled ? '#B03737' : '#1373BE'; g.fillText('Lift', cx + 14, cy - 36 - Math.max(len, 30) + 22);
+        g.fillStyle = ink(); g.font = '700 22px system-ui,sans-serif'; g.fillText(`AOA ${a.toFixed(0)}°`, 24, 40);
+        g.fillStyle = muted(); g.font = '600 18px system-ui,sans-serif'; g.fillText(`critical ≈ ${CRIT}°`, 24, 66);
+        g.restore();
+      };
+      requestAnimationFrame(frame);
+      const stopAuto = () => { auto = false; holdMsg = ''; };
+      sA.addEventListener('input', stopAuto); sV.addEventListener('input', () => { stopAuto(); });
+      el.querySelector('.a-play').onclick = () => { auto = true; holdMsg = ''; t0 = performance.now(); };
+      // Find the angle of attack that makes lift equal weight at this airspeed (or show that none exists: below stall speed).
+      el.querySelector('.a-hold').onclick = () => { auto = false; const v = +sV.value, need = 0.6 * (100 / v) ** 2 / 0.1 - 2;
+        sA.value = Math.min(22, Math.max(0, need)).toFixed(1);
+        holdMsg = need > CRIT ? `At ${v} kt even the critical angle of attack cannot make enough lift: this is below the stall speed (about 58 kt in this model).` : `At ${v} kt, level flight needs about ${need.toFixed(1)}° angle of attack. Slower needs more; faster needs less.`; };
+    },
+  },
+};
+
 function enhanceLesson(t) {
   const x = t.extras || {}, box = $('lbody'); if (!box) return;
   const hs = [...box.querySelectorAll('h3')];
   hs.forEach((h3, i) => {
     const add = [];
     if (x.bl && x.bl[i]) add.push(`<p class="bluf"><span>Bottom line</span>${esc(x.bl[i])}</p>`);
-    if ((LESSON_VIDEOS[t.id] || [])[i]) add.push(videoHtml(LESSON_VIDEOS[t.id][i], h3.textContent.replace(/\s*K\d+[a-z]?\b/g, '').trim() + ' with Ace'));
+    if ((LESSON_VIDEOS[t.id] || [])[i]) add.push(videoHtml(LESSON_VIDEOS[t.id][i], h3.textContent.replace(/\s*(?:[IVX]+\.[A-Z]\.)?[KR]\d+[a-z]?\b/g, '').trim() + ' with Ace'));
     if (x.hooks && x.hooks[i]) add.push(`<div class="hook"><span class="hook-tag">Memory hook</span><p>${x.hooks[i]}</p></div>`);
     if (x.dia && x.dia[i] && DIAGRAMS[x.dia[i]]) add.push(`<figure class="dg">${DIAGRAMS[x.dia[i]]()}</figure>`);
+    if (x.anims && x.anims[i] && ANIMS[x.anims[i]]) add.push(`<section class="anim" data-anim="${x.anims[i]}"><div class="tool-tag">Watch, then try it</div>${ANIMS[x.anims[i]].html()}</section>`);
     if (x.tools && x.tools[i] && TOOLS[x.tools[i]]) add.push(`<section class="tool" data-tool="${x.tools[i]}"><div class="tool-tag">Try it · optional</div>${TOOLS[x.tools[i]].html()}</section>`);
     if (add.length) h3.insertAdjacentHTML('afterend', add.join(''));
     // A quick game goes at the end of its section, after the reading.
@@ -1726,6 +1841,7 @@ function enhanceLesson(t) {
   const eq = $('end-quiz'); if (eq) eq.onclick = () => $('tq').click();
   const ec = $('end-cards'); if (ec) ec.onclick = () => go('cards', { deck: t.id });
   box.querySelectorAll('.tool[data-tool]').forEach(el => TOOLS[el.dataset.tool].bind(el));
+  box.querySelectorAll('.anim[data-anim]').forEach(el => ANIMS[el.dataset.anim].bind(el));
   box.querySelectorAll('.tool[data-game]').forEach(el => bindGame(el, x.games[el.dataset.game]));
   lessonModeSwitch(t);
   if (x.steps && stepMode(t.id)) buildSteps(t);
@@ -1763,7 +1879,7 @@ function buildSteps(t) {
     for (const n of body) { if (acc >= total / 2 && !n.matches('h4 + *')) { cut = n; break; } acc += wc(n); }
     if (!cut || cut === body[0]) continue;
     const k = g.indexOf(cut), first = g.slice(0, k), second = g.slice(k);
-    const cont = document.createElement('p'); cont.className = 'st-cont'; cont.innerHTML = `Continued: <b>${esc(g[0].textContent.replace(/\s*K\d+[a-z]?/g, '').replace(/[–-]\s*$/, '').trim())}</b>`;
+    const cont = document.createElement('p'); cont.className = 'st-cont'; cont.innerHTML = `Continued: <b>${esc(g[0].textContent.replace(/\s*(?:[IVX]+\.[A-Z]\.)?[KR]\d+[a-z]?/g, '').replace(/[–-]\s*$/, '').trim())}</b>`;
     groups.splice(gi, 1, first, [cont, ...second]);
   }
   const traps = art.querySelector('.traps'); if (traps) groups.push([traps]);
@@ -1772,7 +1888,7 @@ function buildSteps(t) {
   groups.forEach((g, i) => { const d = document.createElement('div'); d.className = 'step'; d.hidden = true; d.dataset.i = i; g.forEach(n => d.appendChild(n)); wrap.appendChild(d); });
   art.insertBefore(wrap, art.firstChild); box.remove(); art.classList.add('st-on');
   const tail = [...art.querySelectorAll('.pager, .lesson-figs, .ask')];
-  const label = d => { const h = d.querySelector('h3'), c = d.querySelector('.st-cont b'); return d.querySelector('.about') ? 'About this lesson' : d.querySelector('.job:not(.job-end)') ? 'The job' : d.querySelector('.traps') ? 'Test traps' : d.querySelector('.takeaways') ? 'Wrap-up' : h ? h.textContent.replace(/\s*K\d+[a-z]?/g, '').replace(/[–-]\s*$/, '').trim() + (d.nextElementSibling && d.nextElementSibling.querySelector('.st-cont') ? ' (1 of 2)' : '') : c ? c.textContent + ' (2 of 2)' : ''; };
+  const label = d => { const h = d.querySelector('h3'), c = d.querySelector('.st-cont b'); return d.querySelector('.about') ? 'About this lesson' : d.querySelector('.job:not(.job-end)') ? 'The job' : d.querySelector('.traps') ? 'Test traps' : d.querySelector('.takeaways') ? 'Wrap-up' : h ? h.textContent.replace(/\s*(?:[IVX]+\.[A-Z]\.)?[KR]\d+[a-z]?/g, '').replace(/[–-]\s*$/, '').trim() + (d.nextElementSibling && d.nextElementSibling.querySelector('.st-cont') ? ' (1 of 2)' : '') : c ? c.textContent + ' (2 of 2)' : ''; };
   // What to do on each screen, said plainly at the top.
   [...wrap.children].forEach((d, k) => {
     const job = d.querySelector('.job:not(.job-end)'), abt = d.querySelector('.about'), last = k === wrap.children.length - 1;
