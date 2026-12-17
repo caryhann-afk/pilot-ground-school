@@ -13,6 +13,21 @@ export const DEEP = {
   { k: ['II.A.R4'], h: 'A personal minimums worksheet',
     b: `<p>Write down, while sitting at home: the lowest ceiling and visibility you will fly in (day and night), the strongest wind and crosswind, the shortest and narrowest runway, and how long since you last flew before you take a refresher. Keep it in your flight bag. When a real flight comes, the decision is already half made, and a passenger's hopes cannot move your numbers.</p>`, src: 'FAA-H-8083-2A, Appendix' },
 ],
+'G2': [
+  { k: ['I.G.K1h'], h: 'Working out a pitot-static blockage',
+    b: `<p>Ask two questions: <b>which pressure is trapped</b>, and <b>which way is the airplane going</b>? A trapped pressure stays fixed while the other one changes.</p>
+<p><b>Static blocked, climbing:</b> outside pressure falls, but the instruments still feel the higher pressure from where the port closed. The altimeter and VSI see no change, so they freeze and show zero. The airspeed indicator compares pitot pressure with that too-high static pressure, so it reads <b>low</b>; descending, it reads <b>high</b>. A low airspeed reading in a climb could lead you to lower the nose and overspeed, and a high reading in a descent could hide an approaching stall.</p>
+<p><b>Pitot and drain blocked, climbing:</b> the pitot side is trapped high while the static side falls, so the difference grows and the airspeed rises like an altimeter. Pitot heat prevents the most common cause: ice.</p>`, src: 'FAA-H-8083-25C, Chapter 8' },
+  { k: ['I.G.K1c'], h: 'Leaning the mixture',
+    b: `<p>The mixture control trims fuel flow to match the air. In a climb the air gets thinner, so lean as the POH directs: by reference to the EGT gauge, or by slowly leaning until RPM peaks (fixed-pitch propeller) and then enriching slightly. Lean too far and the engine runs hot or roughly; never lean so far that temperatures exceed limits.</p>
+<p>At high-elevation airports on a hot day, many POHs call for leaning before takeoff to get full power. Before descending, enrich the mixture gradually so it is not too lean when you add power.</p>`, src: 'FAA-H-8083-25C, Chapter 7; the airplane\'s POH' },
+  { k: ['I.G.K1h'], h: 'Why the compass turns the wrong way',
+    b: `<p>The earth's magnetic field dips downward toward the magnetic pole. When you bank, the compass card tilts with the airplane, and the vertical part of the field pulls on the north-seeking end. On a north heading that pull swings the card the <b>wrong way</b> at first; on a south heading it makes the card <b>run ahead</b>. The effect is greatest near north and south and almost nothing on east and west.</p>
+<p><b>Rule of thumb:</b> when turning to north, roll out <b>before</b> the compass reaches north; when turning to south, roll out <b>after</b> it passes south. On east or west, speeding up swings the card toward north, slowing toward south (ANDS).</p>`, src: 'FAA-H-8083-25C, Chapter 8' },
+  { k: ['II.F.K1', 'II.F.K1b'], h: 'What the run-up is really testing',
+    b: `<p>Each run-up item checks something that could fail on the takeoff roll. The <b>magneto check</b> confirms each magneto and its plugs work alone, and that each can be switched off: a big drop or roughness points to fouled plugs or a bad magneto; no drop at all points to a magneto that will not ground. If plugs are fouled, the POH may allow a careful leaning run-up to burn them clean before you check again. <b>Carb heat</b> shows a small drop if the heat works. <b>Controls free and correct</b> catches a forgotten control lock or a cable rigged backward, both of which have caused accidents.</p>
+<p>If any check fails and does not clear, taxi back. A takeoff is optional; an engine that quits at 200 feet is not.</p>`, src: 'FAA-H-8083-3C, Chapter 2' },
+],
 'G4': [
   { k: ['I.A.K3'], h: 'Working out a medical certificate\'s expiration',
     b: `<ol><li>Find your <b>age on the exam date</b>. Under 40: 60 calendar months for private privileges. 40 or older: 24.</li>

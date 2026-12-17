@@ -87,6 +87,114 @@ const BODY = {
 <p><b>External pressures</b> are the reasons people feel they <b>have to</b> make a flight: a meeting, passengers who need to be somewhere, a rental that must be back, the urge to get home. They are the most dangerous part of PAVE because they push you to accept hazards you would turn down on any other day.</p>
 <p>Defuse them before the flight. Leave extra time, tell passengers that the flight may be delayed or canceled, have a backup plan (a hotel, a car, another day), and know your personal minimums in advance. A good question to ask yourself: <b>if this trip were not important, would I still go?</b> If not, the importance of the trip is making the decision for you.</p>
 <p>Use the <b>3P model</b> during the flight too: <b>Perceive</b> the hazards, <b>Process</b> them to judge the risk, and <b>Perform</b> by acting to reduce it, then start again as things change.</p>`},
+'G2': {
+  body: `
+<h3>The engine and its ignition <span class="code">I.G.K1c</span></h3>
+<p>Most training airplanes have a <b>reciprocating engine</b>: four or six air-cooled cylinders, usually laid out flat and opposed. Each cylinder runs the same <b>four-stroke cycle</b>, two turns of the crankshaft for every one that makes power:</p>
+<ol><li><b>Intake:</b> the piston moves down and pulls the fuel-air mixture in through the open intake valve.</li>
+<li><b>Compression:</b> both valves close and the piston moves up, squeezing the mixture.</li>
+<li><b>Power:</b> the spark plugs fire just before the top of the stroke. The burning mixture expands and drives the piston down, turning the crankshaft.</li>
+<li><b>Exhaust:</b> the exhaust valve opens and the piston pushes the burned gases out.</li></ol>
+<div class="anim-slot" data-anim="engine3d"></div>
+<p>The sparks come from two <b>magnetos</b>, small generators turned by the engine. Each cylinder has two spark plugs, one from each magneto. Two plugs burn the mixture more completely, and if one magneto fails, the engine keeps running on the other. Magnetos do not need the airplane's battery or electrical system: <b>turning off the master switch does not stop the engine</b>, and a magneto with a broken ground wire (P-lead) stays "hot." Treat every propeller as if it could start.</p>
+<p>The <b>mixture control</b> sets the ratio of fuel to air. As you climb the air gets thinner, so the same fuel flow makes the mixture too rich: the engine runs rough and loses power, and the spark plugs can foul. <b>Lean</b> the mixture as the POH directs. A mixture that is too lean makes the engine run hot and can cause <b>detonation</b>, an explosive, uncontrolled burning of the fuel after the spark that can damage the cylinders. Detonation also comes from fuel of a lower grade than specified and from running at high power with high temperatures. <b>Preignition</b> is the mixture lighting off too early from a hot spot in the cylinder, before the spark.</p>
+
+<h3>Carburetors, fuel injection, and carburetor ice <span class="code">I.G.K1c</span></h3>
+<p>A <b>carburetor</b> mixes fuel into the air in a venturi; the throttle valve controls how much mixture reaches the cylinders. The pressure drop in the venturi, plus fuel evaporating, can cool the air by as much as <b>70 °F</b>. With moisture in the air, ice can form in the venturi and on the throttle valve even on a warm day. Be alert for carburetor ice whenever the temperature is between about <b>20 °F and 70 °F</b> with visible moisture or high humidity, and especially at low power settings.</p>
+<ul><li><b>First sign:</b> with a fixed-pitch propeller, a <b>drop in RPM</b>; with a constant-speed propeller, a <b>drop in manifold pressure</b>. Roughness may follow.</li>
+<li><b>Fix:</b> apply full <b>carburetor heat</b>. The engine will usually run rougher and lose a little more power at first as the ice melts and the water goes through, then RPM rises as the ice clears.</li>
+<li><b>Carburetor heat makes the mixture richer</b>, because warm air is less dense, and it costs a little power. Use it as the POH directs, often before reducing power for a descent.</li></ul>
+<p><b>Fuel injection</b> sprays fuel directly into each cylinder's intake. It is much less likely to ice, gives better fuel distribution and economy, and has no venturi to freeze. Its drawbacks: a hot engine can be hard to restart because fuel boils in the lines (vapor lock), and starting procedures are different.</p>
+
+<h3>The propeller and power instruments <span class="code">I.G.K1c</span></h3>
+<p>A propeller is a rotating wing. Its blades are twisted, with a higher blade angle near the hub and a lower angle near the tip, because the tips travel much faster than the root.</p>
+<ul><li><b>Fixed-pitch propeller:</b> the blade angle cannot change. The throttle controls power, and the <b>tachometer</b> (RPM) is your power gauge.</li>
+<li><b>Constant-speed propeller:</b> a governor changes the blade angle to hold the RPM you select with the <b>propeller control</b>. The throttle sets <b>manifold pressure</b>, shown on the manifold pressure gauge. To add power, increase RPM first, then manifold pressure; to reduce power, reduce manifold pressure first, then RPM. Avoid high manifold pressure with low RPM.</li></ul>
+<p>Watch the engine gauges as well: <b>oil pressure</b>, <b>oil temperature</b>, and, if installed, <b>cylinder head temperature</b> and <b>exhaust gas temperature</b> (EGT, a help for leaning). Normal ranges are green arcs.</p>
+
+<h3>Fuel, oil, and hydraulic systems <span class="code">I.G.K1e</span></h3>
+<p><b>Fuel</b> reaches the engine by gravity in most high-wing airplanes and by engine-driven and electric <b>fuel pumps</b> in low-wing airplanes. A <b>fuel selector</b> chooses the tanks; switch tanks as the POH directs and never run a tank dry on purpose. Fuel gauges are only required to read accurately when empty, so check the tanks visually before flight.</p>
+<ul><li><b>Grades by color:</b> 100LL avgas is <b>blue</b>, grade 100 is green, and jet fuel (Jet A) is <b>clear or straw-colored</b> and must never go into a piston engine. Never use a lower grade than the engine requires. A higher grade is acceptable only if the specified grade is not available.</li>
+<li><b>Contamination:</b> before each flight, drain a sample from every sump and the fuel strainer into a clear cup. Water is heavier than fuel, so it sinks and shows as beads or a layer at the bottom; keep draining until the fuel is clean. Fill the tanks after the last flight of the day to reduce condensation.</li></ul>
+<p><b>Oil</b> lubricates the moving parts, <b>cools</b> the engine, seals the gap between the pistons and cylinder walls, and carries away dirt. Check the quantity before every flight. After start, oil pressure should rise within the time the POH gives (often about 30 seconds); if it doesn't, shut the engine down. In flight, low oil pressure with rising oil temperature warns of an engine problem: plan to land.</p>
+<p><b>Hydraulic</b> systems in training airplanes are usually just the <b>brakes</b>: each toe brake pushes fluid to that wheel's brake. Check for leaks at the wheels and for a firm pedal.</p>
+
+<h3>The electrical system and avionics <span class="code">I.G.K1f</span> <span class="code">I.G.K1g</span> <span class="code">I.G.R3</span></h3>
+<p>An engine-driven <b>alternator</b> powers the electrical system and charges the <b>battery</b> while the engine runs; the battery starts the engine and is a backup if the alternator fails. The <b>master switch</b> (often split into battery and alternator halves) turns the system on. <b>Circuit breakers</b> or fuses protect each circuit. An <b>ammeter</b> shows whether the battery is charging or discharging; a <b>loadmeter</b> shows how much load the alternator is carrying.</p>
+<p>Things that run on electricity in most trainers: the starter, radios and GPS, lights, the turn coordinator, electric fuel pumps, flaps (in many airplanes), the stall warning in some, and fuel gauges. Things that do <b>not</b>: the magnetos (the engine keeps running), and the pitot-static and vacuum instruments.</p>
+<p><b>Avionics</b> are the radios, GPS, transponder, ADS-B, and autopilot. Many airplanes have an <b>avionics master switch</b>; keep it off during engine start to protect the radios from voltage spikes. Automation reduces workload only if you keep track of it: know what mode the autopilot and GPS are in, cross-check them against the instruments and the view outside, and be ready to fly by hand at any time.</p>
+
+<h3>Landing gear and the other systems <span class="code">I.G.K1d</span> <span class="code">I.G.K1i</span> <span class="code">I.G.K1j</span> <span class="code">I.G.K1k</span> <span class="code">I.G.K1l</span></h3>
+<ul><li><b>Landing gear:</b> most trainers have <b>fixed tricycle gear</b>, with a steerable nosewheel linked to the rudder pedals. A <b>tailwheel</b> (conventional gear) airplane needs more attention to directional control on the ground. <b>Retractable</b> gear has a gear position indicator and a warning horn; check it on every approach.</li>
+<li><b>Environmental (cabin heat and fresh air):</b> cabin heat in most trainers comes from air warmed by a shroud around the exhaust. A crack in the exhaust can let <b>carbon monoxide</b> into the cabin. Symptoms are headache, drowsiness, and dizziness; turn off the heat, open the fresh-air vents, and land. A CO detector is cheap insurance.</li>
+<li><b>Deicing and anti-icing:</b> <b>pitot heat</b> keeps the pitot tube clear of ice. Most training airplanes are <b>not</b> approved for flight into known icing; leave icing conditions immediately.</li>
+<li><b>Water rudders</b> are for steering seaplanes on the water; they matter only on a sea rating.</li>
+<li><b>Oxygen:</b> some airplanes carry built-in or portable oxygen. The required crew must use it above 12,500 ft MSL up to 14,000 ft for any time over 30 minutes, and at all times above 14,000 ft; passengers must be provided oxygen above 15,000 ft.</li></ul>
+
+<h3>Pitot-static instruments <span class="code">I.G.K1h</span></h3>
+<p>The <b>pitot tube</b> faces into the wind and senses ram (impact) air pressure. The <b>static port</b> on the side of the fuselage senses still air pressure. Three instruments use them:</p>
+<ul><li><b>Airspeed indicator:</b> the only one that uses <b>both</b> pitot and static pressure; it shows the difference.</li>
+<li><b>Altimeter:</b> static pressure only. Set it to the current local <b>altimeter setting</b>; each inch of mercury is about 1,000 ft. Flying from high to low pressure, or into colder air, the airplane is <b>lower than the altimeter shows</b>: "high to low, look out below."</li>
+<li><b>Vertical speed indicator:</b> static only. It shows a trend at once and an accurate rate after a few seconds' lag.</li></ul>
+<div class="anim-slot" data-anim="pitot3d"></div>
+<p><b>Blockages:</b> if ice closes the <b>pitot tube</b> and its drain hole, the airspeed indicator acts like an altimeter: it shows <b>more</b> speed as you climb and less as you descend. If the pitot tube is blocked but the drain stays open, airspeed drops to zero. If the <b>static port</b> is blocked, the altimeter <b>freezes</b>, the VSI shows <b>zero</b>, and the airspeed reads too <b>low</b> when climbing and too <b>high</b> when descending. Using the <b>alternate static source</b> (inside the cabin, where pressure is lower) makes the altimeter and airspeed read a little <b>high</b> and the VSI show a brief climb.</p>
+<p><b>Airspeed indicator markings:</b> the <b>white arc</b> is the flap operating range (bottom: stall speed in the landing configuration, V<sub>S0</sub>; top: maximum flap extended speed, V<sub>FE</sub>). The <b>green arc</b> is the normal range (bottom: V<sub>S1</sub>; top: maximum structural cruising speed, V<sub>NO</sub>). The <b>yellow arc</b> is for smooth air only, with caution. The <b>red line</b> is the never-exceed speed, V<sub>NE</sub>.</p>
+
+<h3>Gyroscopic instruments and the compass <span class="code">I.G.K1h</span></h3>
+<p>Gyroscopes have two properties: <b>rigidity in space</b> (a spinning gyro holds its position) and <b>precession</b> (a force on it shows up 90° later in the direction of rotation). In most trainers the <b>attitude indicator</b> and <b>heading indicator</b> are spun by a <b>vacuum</b> system (watch the suction gauge, usually about 4.5 to 5.5 in. Hg), and the <b>turn coordinator</b> is electric, so one failure does not take out all three.</p>
+<ul><li><b>Attitude indicator:</b> shows pitch and bank against an artificial horizon. It is the center of your instrument scan.</li>
+<li><b>Heading indicator:</b> easier to read than the compass, but it drifts because of precession. <b>Align it with the magnetic compass</b> about every 15 minutes, in straight and level, unaccelerated flight.</li>
+<li><b>Turn coordinator:</b> the miniature airplane shows the rate of roll and rate of turn; lined up with the mark, it is a <b>standard-rate turn</b> (3° per second, a full circle in 2 minutes). The <b>ball</b> shows coordination: step on the ball.</li></ul>
+<div class="anim-slot" data-anim="gyro3d"></div>
+<p>The <b>magnetic compass</b> needs no power but has errors. <b>Variation</b> is the difference between true and magnetic north (shown on charts). <b>Deviation</b> comes from the airplane's own magnetic fields (shown on the compass correction card). Because the earth's field dips toward the ground, the compass also has <b>turning</b> and <b>acceleration</b> errors in the Northern Hemisphere:</p>
+<ul><li><b>Turning:</b> turning from a northerly heading, the compass first swings the <b>opposite</b> way and lags; turning from a southerly heading, it <b>leads</b> the turn. Roll out early when turning to north and late when turning to south: <b>UNOS</b>, undershoot north, overshoot south.</li>
+<li><b>Acceleration:</b> on an east or west heading, speeding up shows a turn toward north and slowing down shows a turn toward south: <b>ANDS</b>, accelerate north, decelerate south.</li></ul>
+<div class="anim-slot" data-anim="compass3d"></div>
+
+<h3>When a system fails <span class="code">I.G.K2</span> <span class="code">I.G.R1</span> <span class="code">I.G.R2</span></h3>
+<p>Catch failures early by scanning the engine gauges, the ammeter or low-voltage light, and the suction gauge regularly, not just the flight instruments. Then fly the airplane first, run the POH checklist, and land as soon as the situation calls for.</p>
+<ul><li><b>Rough engine or RPM drop:</b> suspect carburetor ice first in a carbureted engine. Apply carb heat, check the mixture, try each magneto, switch tanks if fuel could be the cause, and head for a place to land.</li>
+<li><b>Alternator failure</b> (discharging ammeter or low-voltage light): turn off everything you don't need to save the battery, which may last only a short time, and land as soon as practical.</li>
+<li><b>Vacuum failure</b> (low suction): the attitude and heading indicators will slowly become wrong. Cover them and fly by the outside view, or by the turn coordinator, airspeed, altimeter, and compass if you are in clouds.</li>
+<li><b>Low oil pressure with high oil temperature:</b> an engine failure may be coming. Reduce power if you can and land at the nearest suitable place.</li>
+<li><b>Electrical fire or smell of burning insulation:</b> master switch off, vents as the checklist directs, and land.</li></ul>
+
+<h3>The preflight: pilot, airplane, and conditions <span class="code">II.A.K1</span> <span class="code">II.A.K2</span> <span class="code">II.A.K3</span> <span class="code">II.A.K4</span> <span class="code">II.A.R5</span></h3>
+<p>Start with yourself: run <b>IMSAFE</b> and your personal minimums (Lesson 1). Then decide whether the airplane is right for the flight: enough seats, payload, fuel range, and performance for the runway, the weather, and the route, and that it is airworthy (the documents and inspections are in Lesson 8). Under 14 CFR 91.7 the <b>pilot in command decides whether the airplane is in condition for safe flight</b>, and 91.103 requires you to become familiar with all available information for the flight, including runway lengths and takeoff and landing distances.</p>
+<p>Walk around with the POH checklist. For each item, know <b>what</b> you're checking, <b>why</b>, and <b>what a defect looks like</b>:</p>
+<ul><li><b>Control surfaces:</b> free movement, secure hinges and bolts, no damage. Remove the control lock and any gust locks.</li>
+<li><b>Fuel and oil:</b> quantity checked visually, caps secure, sumps drained, the right color and no water.</li>
+<li><b>Propeller and engine:</b> no nicks or cracks in the prop, secure spinner, no leaks, no birds' nests or loose parts under the cowling.</li>
+<li><b>Tires and brakes:</b> proper inflation, no cord showing, no fluid leaks.</li>
+<li><b>Pitot tube and static ports:</b> cover removed, openings clear. <b>Fuel vents</b> clear. Tie-downs and chocks removed.</li>
+<li><b>Skin and structure:</b> dents, wrinkles, loose rivets, or cracks can mean hidden damage.</li></ul>
+<p>Consider the <b>environment</b> too: the weather, terrain and obstacles on the route, the route itself, and what's around the airplane on the ramp. For <b>security</b>, keep the airplane locked when unattended, don't let anyone you don't know near it, and report anything suspicious using the airport's procedures.</p>
+
+<h3>Starting the engine <span class="code">II.C.K1</span> <span class="code">II.C.K2</span> <span class="code">II.C.K3</span> <span class="code">II.C.K4</span> <span class="code">II.C.R1</span></h3>
+<p>Use the POH checklist every time. Before you start: brakes set, area around the propeller clear, beacon on, and a loud <b>"CLEAR!"</b> out the window, then wait for any response. The propeller is the biggest danger on the ramp: never let anyone walk near it, and assume a stopped propeller could start.</p>
+<ul><li><b>Cold engine:</b> prime as the POH directs. In very cold weather the engine may need <b>preheating</b>.</li>
+<li><b>Hot engine:</b> usually little or no priming. Fuel-injected engines can be hard to restart hot; use the POH hot-start procedure.</li>
+<li><b>Flooded engine:</b> mixture idle cutoff, throttle open, crank; as it starts, reduce the throttle and bring the mixture rich.</li>
+<li><b>External power:</b> some airplanes can start from a ground power unit or another battery through an external power receptacle. Follow the POH exactly and keep everyone clear of the propeller when disconnecting.</li></ul>
+<p><b>Limitations:</b> don't run the starter for long; the POH limits cranking time and calls for a cool-down between attempts. Release the key as soon as the engine starts. <b>Abort the start</b> (shut down) if oil pressure doesn't rise within the POH limit, if there's an engine fire, or if anything else is wrong, such as a starter that stays engaged.</p>
+
+<h3>Before takeoff <span class="code">II.F.K1</span> <span class="code">II.F.R1</span> <span class="code">II.F.R2</span> <span class="code">II.F.R3</span> <span class="code">II.F.R4</span></h3>
+<p>The before-takeoff check (run-up) confirms that the airplane is ready, as the manufacturer recommends. Each item has a reason:</p>
+<ul><li><b>Position:</b> stop in the run-up area, into the wind if possible, nose not pointed at other airplanes, propeller over pavement so it doesn't pick up gravel. Hold the brakes and keep looking outside.</li>
+<li><b>Magneto check:</b> at the POH RPM, switch to each magneto. A small, smooth RPM drop on each is normal. For example, one common trainer allows no more than 150 RPM drop on either magneto and no more than 50 RPM difference between them. No drop at all can mean a magneto that won't turn off.</li>
+<li><b>Carburetor heat:</b> a small RPM drop shows it works.</li>
+<li><b>Engine instruments</b> in the green, suction and ammeter normal, flight controls <b>free and correct</b>, trim set for takeoff, flight instruments set, doors and belts secure.</li>
+<li><b>Takeoff briefing:</b> what you'll do if the engine fails on the runway (close the throttle and stop), right after liftoff (land straight ahead, with only small turns), and once you have altitude.</li></ul>
+<p><b>Divide your attention:</b> the airplane can creep forward during the run-up, so check your position and the area outside often. If ATC <b>changes your runway</b>, stop and rebrief: taxi route, wind, runway length, and departure. For <b>wake turbulence</b> behind a large airplane, lift off before the point where it rotated and climb above its path; wait if in doubt. A light quartering tailwind can keep vortices on the runway longest.</p>
+
+<h3>After the flight <span class="code">XII.A.K1</span> <span class="code">XII.A.K2</span> <span class="code">XII.A.R1</span> <span class="code">XII.A.R3</span> <span class="code">XII.A.R4</span></h3>
+<p>Many mishaps happen at the end of a flight, when the pilot relaxes. Keep using checklists until the airplane is tied down.</p>
+<ul><li><b>Shutdown:</b> follow the POH: avionics off, mixture to idle cutoff to stop the engine, magnetos off and key out, then the master off.</li>
+<li><b>Passengers:</b> keep them seated until the propeller has stopped, then lead them away from it and walk them across the ramp, watching for other airplanes and propellers.</li>
+<li><b>Securing:</b> control lock in, chocks and tie-downs, pitot cover on, doors locked, as the airport's security procedures require.</li>
+<li><b>Postflight inspection and squawks:</b> walk around again for damage, leaks, or anything that changed. Write down every problem from the flight (a rough magneto, a radio that didn't work) in the aircraft's discrepancy log and tell the operator, so the next pilot and the mechanic know.</li></ul>
+`},
+
 'G4': {
   body: `
 <h3>Becoming a private pilot <span class="code">I.A.K1</span></h3>

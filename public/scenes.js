@@ -642,3 +642,348 @@ export function ground(el) {
     S.hud(`Height <b>${hb >= 1 ? hb.toFixed(1) : hb < 0.12 ? '1/10' : hb < 0.4 ? '¼' : hb.toFixed(1)}</b> wingspan${hb > 1.05 ? 's' : ''} · induced drag <b>−${Math.round(red)}%</b>${red > 20 ? ' · <span class="good">in ground effect</span>' : ''}`);
   });
 }
+
+/* ---------- shared: a canvas drawn each frame and shown on a flat panel in 3D ---------- */
+function canvasPanel(w, h, worldW) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldW * h / w), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  m.draw = fn => { const g = c.getContext('2d'); g.clearRect(0, 0, w, h); fn(g, w, h); t.needsUpdate = true; };
+  return m;
+}
+// a round instrument face; draws the bezel and returns center and radius
+function bezel(g, cx, cy, r, title) {
+  g.fillStyle = '#20252c'; g.beginPath(); g.arc(cx, cy, r + 10, 0, 7); g.fill();
+  g.fillStyle = '#0d0f12'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  if (title) { g.fillStyle = '#cfd6df'; g.font = `700 ${Math.round(r * 0.16)}px system-ui`; g.textAlign = 'center'; g.fillText(title, cx, cy + r * 0.45); }
+}
+const needle = (g, cx, cy, len, ang, col = '#fff', w = 6) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + len * Math.sin(ang), cy - len * Math.cos(ang)); g.stroke(); };
+
+/* ---------- Scene: inside the engine (Lesson 2) ---------- */
+export function engine(el) {
+  const STROKES = [
+    ['INTAKE', 'The piston moves <b>down</b> with the intake valve open, pulling in fuel and air.'],
+    ['COMPRESSION', 'Both valves close and the piston moves <b>up</b>, squeezing the mixture.'],
+    ['POWER', 'The spark plugs fire just before the top. The burning mixture pushes the piston <b>down</b>: this is the only stroke that makes power.'],
+    ['EXHAUST', 'The exhaust valve opens and the piston moves <b>up</b>, pushing the burned gases out.'],
+  ];
+  const steps = [
+    { cap: 'One cylinder of the engine, cut open.', txt: 'The <b>piston</b> slides up and down in the cylinder. The <b>connecting rod</b> turns that into the <b>crankshaft</b>\'s rotation, which turns the propeller. Two <b>valves</b> let mixture in and exhaust out, and two <b>spark plugs</b> light it.', run: true, labels: true },
+    { cap: 'Step through the four strokes.', txt: STROKES[0][1], stepper: true, acts: [{ id: 'next', label: 'Next stroke ▶' }] },
+    { cap: 'Two magnetos, two spark plugs. Run the magneto check.', txt: 'Each magneto fires one plug in every cylinder. On one magneto the mixture burns a little slower, so the RPM drops slightly: a <b>small, smooth drop</b> on each side is normal.', run: true, mags: true, acts: [{ id: 'both', label: 'BOTH' }, { id: 'L', label: 'LEFT' }, { id: 'R', label: 'RIGHT' }, { id: 'off', label: 'OFF' }, { id: 'hot', label: 'OFF, broken P-lead' }] },
+    { cap: 'Set the mixture. Watch the exhaust and the flame.', txt: 'Too <b>rich</b> wastes fuel, fouls the plugs, and runs rough at altitude. Too <b>lean</b> runs hot and can cause <b>detonation</b>. Lean as the POH directs.', run: true, mix: true, acts: [{ id: 'rich', label: 'Too rich' }, { id: 'best', label: 'Leaned right' }, { id: 'lean', label: 'Too lean' }] },
+  ];
+  const S = shell(el, { steps, camera: [0, 1.6, 11.5], target: [0, 1.5, 0], fov: 26 });
+  if (!S) return;
+  const { scene } = S;
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.35 });
+  const darkM = new THREE.MeshStandardMaterial({ color: 0x3a4049, metalness: 0.4, roughness: 0.5 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.3 });
+  const R = 0.9, CR = 0.75, ROD = 2.3, BORE = 1.0;          // crank radius, rod length, cylinder radius
+  // cylinder: a back half-wall so the inside is visible, plus cooling fins
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(BORE + 0.08, BORE + 0.08, 3.2, 40, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }));
+  wall.position.y = 2.2; scene.add(wall);
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(BORE + 0.45, BORE + 0.45, 0.06, 40, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7c848d, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); f.position.y = 1.0 + i * 0.32; scene.add(f); }
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(BORE + 0.2, BORE + 0.2, 0.5, 40, 1, false, Math.PI / 2, Math.PI), darkM); head.position.y = 4.05; scene.add(head);
+  // gas in the combustion chamber (between piston top and head)
+  const gasMat = new THREE.MeshBasicMaterial({ color: 0x4fb0ff, transparent: true, opacity: 0.5, depthWrite: false });
+  const gas = new THREE.Mesh(new THREE.CylinderGeometry(BORE - 0.02, BORE - 0.02, 1, 32), gasMat); scene.add(gas);
+  const piston = new THREE.Mesh(new THREE.CylinderGeometry(BORE - 0.03, BORE - 0.03, 0.75, 32), metal); scene.add(piston);
+  for (let i = 0; i < 2; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(BORE - 0.02, 0.025, 8, 40), darkM); ring.rotation.x = Math.PI / 2; ring.userData.dy = 0.25 - i * 0.12; scene.add(ring); piston.userData['ring' + i] = ring; }
+  const rod = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1, 0.16), metal); scene.add(rod);
+  const crank = new THREE.Group(); crank.position.set(0, -1.2, 0); scene.add(crank);
+  const web = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.3, 40), darkM); web.rotation.x = Math.PI / 2; web.position.z = -0.35; crank.add(web);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 16), brass); pin.rotation.x = Math.PI / 2; pin.position.set(0, R, 0); crank.add(pin);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 20), darkM); shaft.rotation.x = Math.PI / 2; crank.add(shaft);
+  // valves (left: intake, right: exhaust) and ports
+  const valve = (x, col) => { const g = new THREE.Group(); const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), metal); stem.position.y = 0.5; g.add(stem); const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.08, 24), metal); g.add(disc); g.position.set(x, 3.72, 0.2); scene.add(g);
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 20), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55 })); port.rotation.z = Math.PI / 2 + Math.sign(x) * 0.5; port.position.set(x * 2.3, 4.35, 0.2); scene.add(port); return g; };
+  const vIn = valve(-0.48, 0x4fb0ff), vEx = valve(0.48, 0x8a8f96);
+  // two spark plugs, with a spark flash at each tip
+  const plugs = [-0.12, 0.12].map((z, i) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.7, 12), new THREE.MeshStandardMaterial({ color: 0xe8e8e8 })); p.position.set(0, 4.35, z + 0.25); p.rotation.x = (i ? 1 : -1) * 0.25; scene.add(p);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0 })); s.position.set(0, 3.95, z + 0.25); scene.add(s); return s; });
+  // flowing gases in the ports
+  const N = 70, fl = streaks(N); scene.add(fl); const GP = []; for (let i = 0; i < N; i++) GP.push({ t: Math.random(), side: i % 2 ? 1 : -1, j: Math.random() - 0.5 });
+  const labs = { piston: label('PISTON', '#18212C'), rod: label('CONNECTING ROD', '#18212C'), crank: label('CRANKSHAFT', '#18212C'), vi: label('INTAKE VALVE', '#1373BE'), ve: label('EXHAUST VALVE', '#56606C'), plug: label('SPARK PLUGS', '#C9731A') };
+  labs.piston.position.set(1.9, 2.2, 0.5); labs.rod.position.set(-2.1, 0.4, 0.5); labs.crank.position.set(1.9, -1.9, 0.5); labs.vi.position.set(-2.1, 5.0, 0.4); labs.ve.position.set(2.1, 5.0, 0.4); labs.plug.position.set(0, 5.25, 0.4);
+  for (const l of Object.values(labs)) { l.scale.multiplyScalar(0.8); scene.add(l); }
+  const strokeLab = label('INTAKE', '#1373BE'); strokeLab.position.set(-2.4, 2.4, 0.5); scene.add(strokeLab);
+
+  let st = steps[0], theta = 0, target = 0, mag = 'both', mix = 'best', rpmShow = 2400;
+  const act = id => {
+    if (id === 'next') { target = (Math.floor(theta / Math.PI + 1e-6) + 1) * Math.PI; }
+    if (['both', 'L', 'R', 'off', 'hot'].includes(id)) mag = id;
+    if (['rich', 'best', 'lean'].includes(id)) mix = id;
+    S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id));
+  };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { st = s; mag = 'both'; mix = 'best'; autoT = 0; target = theta = Math.ceil(theta / (4 * Math.PI)) * 4 * Math.PI;
+    auto = reduceMotion() || !s.acts ? null : i === 1 ? ['next', 'next', 'next', 'next'] : s.acts.map(a => a.id).concat(i === 2 ? ['both'] : ['best']);
+    S.view(...[[0, 6], [0, 6], [-28, 12], [24, 8]][i]); };
+  S.show(0);
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > (st.stepper ? 2.6 : 2.4)) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    const running = !!st.run && !(st.mags && mag === 'off');
+    if (st.stepper) theta = lerp(theta, target, 1 - Math.pow(0.12, dt));
+    else if (running || (st.mags && mag === 'hot')) theta += dt * 2.2 * (st.mags && (mag === 'L' || mag === 'R') ? 0.93 : 1);
+    else theta += dt * 2.2 * Math.max(0, 1 - (t % 1));       // coasts to a stop with the ignition off
+    if (!isFinite(theta)) theta = target = 0;
+    const th = ((theta % (4 * Math.PI)) + 4 * Math.PI) % (4 * Math.PI), phase = Math.min(3, Math.floor(th / Math.PI + 1e-9));
+    // crank and rod (crank angle 0 = piston at the top)
+    crank.rotation.z = -theta; const px = R * Math.sin(theta), py = R * Math.cos(theta) - 1.2;
+    const pinW = new THREE.Vector3(px, py, 0);
+    const pistonPinY = R * Math.cos(theta) + Math.sqrt(ROD * ROD - (R * Math.sin(theta)) ** 2) - 1.2;
+    piston.position.set(0, pistonPinY + 0.3, 0); piston.userData.ring0.position.set(0, piston.position.y + 0.25, 0); piston.userData.ring1.position.set(0, piston.position.y + 0.13, 0);
+    const mid = pinW.clone().add(new THREE.Vector3(0, pistonPinY, 0)).multiplyScalar(0.5); rod.position.copy(mid); rod.position.z = 0.05;
+    rod.scale.y = ROD; rod.rotation.z = Math.atan2(px, pistonPinY - py);
+    // valves
+    const openIn = phase === 0 ? Math.sin(th - 0) : 0, openEx = phase === 3 ? Math.sin(th - 3 * Math.PI) : 0;
+    vIn.position.y = 3.72 - 0.28 * Math.max(0, openIn); vEx.position.y = 3.72 - 0.28 * Math.max(0, openEx);
+    // gas in the chamber
+    const pt = piston.position.y + 0.375, hgt = Math.max(0.05, 3.8 - pt); gas.scale.y = hgt; gas.position.y = pt + hgt / 2;
+    const pFrac = (th - phase * Math.PI) / Math.PI;
+    let col = 0x4fb0ff, op = 0.45;
+    if (phase === 1) { col = 0x2f8ae0; op = 0.45 + 0.35 * pFrac; }
+    if (phase === 2) { col = new THREE.Color(0xffb02e).lerp(new THREE.Color(0xd04a1a), pFrac).getHex(); op = 0.85 - 0.3 * pFrac; }
+    if (phase === 3) { col = 0x7b8088; op = 0.5 - 0.3 * pFrac; }
+    let fire = true;
+    if (st.mags && mag === 'off') fire = false;
+    if (st.mix) { if (phase === 2) col = mix === 'rich' ? 0xb8501c : mix === 'lean' ? 0xff4040 : col; if (phase === 3 && mix === 'rich') col = 0x2b2b2b; }
+    if (!fire && phase >= 2) { col = 0x4fb0ff; op = 0.3; }
+    gas.material.color.set(col); gas.material.opacity = op;
+    // sparks just before top of compression
+    const nearSpark = (th > 2 * Math.PI - 0.35 && th < 2 * Math.PI + 0.25);
+    plugs.forEach((s, i) => { const on = fire && nearSpark && (!st.mags || mag === 'both' || mag === 'hot' || (mag === 'L' && i === 0) || (mag === 'R' && i === 1)); s.material.opacity = on ? 0.95 : 0; s.scale.setScalar(on ? 1 + Math.random() * 0.6 : 1); });
+    if (st.mix && mix === 'lean' && phase === 2 && pFrac < 0.4) { gas.material.opacity = 0.6 + Math.random() * 0.4; wall.position.x = (Math.random() - 0.5) * 0.03; } else wall.position.x = 0;
+    // port flow
+    let i = 0; for (const p of GP) { const inPort = p.side < 0, active = inPort ? phase === 0 : phase === 3; if (active) p.t += dt * 1.4; if (p.t > 1) p.t -= 1;
+      const s = inPort ? 1 - p.t : p.t, x = p.side * (0.4 + s * 1.9), y = 4.0 + s * 1.0 + p.j * 0.25 * 0.0 + p.j * 0.3; const c = inPort ? COL.fast : (st.mix && mix === 'rich' ? new THREE.Color(0x222222) : COL.slow);
+      fl.put(i++, x, y, 0.2 + p.j * 0.3, x + p.side * 0.15, y + 0.08, 0.2 + p.j * 0.3, active ? c : new THREE.Color(0x000000)); }
+    fl.done(); fl.material.opacity = 0.9;
+    // labels and text
+    for (const l of Object.values(labs)) l.visible = !!st.labels;
+    strokeLab.visible = !!st.stepper || !!st.mags || !!st.mix;
+    if (strokeLab.userData.p !== phase) { strokeLab.userData.p = phase; const nl = label(STROKES[phase][0], ['#1373BE', '#1F5FAE', '#C9731A', '#56606C'][phase]); strokeLab.material = nl.material; strokeLab.scale.copy(nl.scale); }
+    if (st.stepper) { S.txt.innerHTML = `<b>${phase + 1}. ${STROKES[phase][0]}.</b> ${STROKES[phase][1]}`; S.hud(`Stroke <b>${phase + 1}</b> of 4 · crankshaft has turned <b>${Math.round(th / Math.PI * 180)}°</b>`); }
+    else if (st.mags) { const r = { both: 2300, L: 2225, R: 2215, off: 0, hot: 2300 }[mag]; rpmShow = lerp(rpmShow, r, 1 - Math.pow(0.2, dt));
+      S.hud(mag === 'hot' ? '<span class="bad">Key OFF, but the engine still runs: a broken P-lead leaves the magneto "hot." Treat every propeller as live.</span>' : mag === 'off' ? 'Ignition OFF: no spark, the engine stops' : `Run-up <b>${Math.round(rpmShow)}</b> RPM${mag !== 'both' ? ` · drop of <b>${2300 - r}</b> RPM: normal` : ''}`); }
+    else if (st.mix) S.hud(mix === 'rich' ? 'Too rich: sooty exhaust, fouled plugs, lost power' : mix === 'lean' ? '<span class="bad">Too lean: high temperatures, detonation risk</span>' : 'Leaned as the POH directs: smooth, efficient');
+    else S.hud('');
+  });
+}
+
+/* ---------- Scene: the pitot-static system and its blockages (Lesson 2) ----------
+   Pressures use the standard atmosphere; airspeed comes from (pitot − static) as the instrument senses them. */
+export function pitot(el) {
+  const Ps = h => 29.92 * Math.pow(1 - 6.8756e-6 * h, 5.2559);            // static pressure, in. Hg, at altitude h ft
+  const altOf = p => (1 - Math.pow(p / 29.92, 1 / 5.2559)) / 6.8756e-6;
+  const Q = 0.478;                                                       // dynamic pressure at 100 kt, sea level density, in. Hg
+  const steps = [
+    { cap: 'The pitot tube faces the wind. The static port feels still air.', txt: 'The <b>pitot tube</b> catches <b>ram air</b> pressure as the airplane moves. The <b>static port</b>, flush on the side of the fuselage, senses the still <b>outside air pressure</b>.', show: 'parts' },
+    { cap: 'Follow the lines to the instruments.', txt: 'Pitot pressure (orange) goes <b>only</b> to the <b>airspeed indicator</b>. Static pressure (blue) goes to <b>all three</b>: airspeed, altimeter, and vertical speed indicator.', show: 'lines' },
+    { cap: 'Climb and descend. Everything reads correctly.', txt: 'Climbing, outside pressure drops: the altimeter winds up and the VSI shows the climb. Airspeed stays the same because it compares pitot with static.', mode: 'ok', acts: [{ id: 'climb', label: 'Climb' }, { id: 'level', label: 'Level' }, { id: 'desc', label: 'Descend' }] },
+    { cap: 'Ice blocks the static port. Now climb.', txt: 'With static pressure trapped, the <b>altimeter freezes</b> and the <b>VSI shows zero</b>. Airspeed reads <b>too low in a climb</b> and <b>too high in a descent</b>.', mode: 'static', acts: [{ id: 'climb', label: 'Climb' }, { id: 'level', label: 'Level' }, { id: 'desc', label: 'Descend' }] },
+    { cap: 'Ice blocks the pitot tube and its drain hole. Now climb.', txt: 'Pitot pressure is trapped while static pressure keeps changing, so the airspeed indicator acts like an <b>altimeter</b>: more speed as you climb, less as you descend. Pitot heat prevents this.', mode: 'pitot', acts: [{ id: 'climb', label: 'Climb' }, { id: 'level', label: 'Level' }, { id: 'desc', label: 'Descend' }] },
+    { cap: 'Open the alternate static source inside the cabin.', txt: 'Cabin pressure is a little <b>lower</b> than outside, so the altimeter and airspeed read slightly <b>high</b> and the VSI shows a brief climb before settling.', mode: 'alt', acts: [{ id: 'altOn', label: 'Alternate static ON' }, { id: 'altOff', label: 'OFF' }] },
+  ];
+  const S = shell(el, { steps, camera: [-1.5, 1.6, 9.5], target: [0.4, -0.3, 0], fov: 30 });
+  if (!S) return;
+  const { scene } = S;
+  // a nose-and-wing section of an airplane, the pitot tube under the wing, a static port on the fuselage
+  const white = new THREE.MeshStandardMaterial({ color: 0xf2f5f9, roughness: 0.45, transparent: true, opacity: 0.55 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 5.5, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xf2f5f9, roughness: 0.45, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); body.rotation.z = Math.PI / 2; body.position.set(0.3, -0.4, -0.6); scene.add(body);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 3.6), white); wing.position.set(-1.5, 1.1, 1.4); scene.add(wing);
+  const pt = new THREE.Group(); pt.position.set(-1.9, 0.75, 2.3); scene.add(pt);
+  const ptMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.3 });
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 10), ptMat); mast.position.y = 0.2; pt.add(mast);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 16), ptMat); tube.rotation.z = Math.PI / 2; tube.position.x = -0.3; pt.add(tube);
+  const sport = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0x1373be })); sport.rotation.x = Math.PI / 2; sport.position.set(-1.0, -0.4, 0.31); scene.add(sport);
+  const iceP = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })); iceP.position.set(-2.62, 0.75, 2.3); scene.add(iceP);
+  const iceS = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })); iceS.position.set(-1.0, -0.4, 0.38); scene.add(iceS);
+  // plumbing
+  const pipe = (pts, col) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 60, 0.045, 8), new THREE.MeshBasicMaterial({ color: col })); scene.add(m); return m; };
+  const panelX = 2.2, ix = [0.9, 2.2, 3.5];
+  const pitLine = pipe([[-1.9, 0.95, 2.3], [-1.5, 1.05, 1.5], [0, 0.8, 0.6], [ix[0], 0.4, -0.2], [ix[0], 0.0, -0.35]], 0xe0812a);
+  const statLines = ix.map((x, i) => pipe([[-1.0, -0.4, 0.3], [-0.2, -0.75, 0.0], [x - 0.3, -0.85, -0.2], [x, -0.6, -0.35]], 0x1373be));
+  const gl = ['ASI', 'ALT', 'VSI'].map((t, i) => { const l = label(t, '#18212C'); l.scale.multiplyScalar(0.6); l.position.set(ix[i], 0.45, -0.3); scene.add(l); return l; });
+  // instrument panel: three dials on one canvas
+  const ov = S.over; ov.innerHTML = '<canvas width="1024" height="360"></canvas>'; Object.assign(ov.style, { left: '10px', right: '10px', width: 'auto', maxWidth: 'none', top: '74px' });
+  const ovc = ov.querySelector('canvas'), panel = { draw: fn => { const g = ovc.getContext('2d'); g.clearRect(0, 0, 1024, 360); fn(g, 1024, 360); } };
+  const gauges3d = ix.map(x => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x20252c })); m.rotation.x = Math.PI / 2; m.position.set(x, -0.25, -0.4); scene.add(m); return m; });
+  const lab = { pitot: label('PITOT TUBE', '#C9731A'), stat: label('STATIC PORT', '#1373BE'), wind: label('ram air', '#C9731A') };
+  lab.pitot.position.set(-2.3, 1.45, 2.3); lab.stat.position.set(-1.0, -1.05, 0.5); lab.wind.position.set(-3.6, 0.45, 2.3); for (const l of Object.values(lab)) { l.scale.multiplyScalar(0.8); scene.add(l); }
+  const air = streaks(40); scene.add(air); const AP = []; for (let i = 0; i < 40; i++) AP.push({ x: -5 + Math.random() * 2.5, y: 0.75 + (Math.random() - 0.5) * 0.5, z: 2.3 + (Math.random() - 0.5) * 0.5 });
+
+  // flight state
+  let st = steps[0], h = 3000, vs = 0, vsGoal = 0, blockH = null, pitTrap = null, altSrc = 0, altGoal = 0, vsiInd = 0, lastAlt = null;
+  const act = id => { if (id === 'climb') vsGoal = 700; if (id === 'desc') vsGoal = -700; if (id === 'level') vsGoal = 0; if (id === 'altOn') altGoal = 1; if (id === 'altOff') altGoal = 0; S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id)); };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { S.over.hidden = !(s.mode || s.show === 'lines'); st = s; h = 3000; vs = vsGoal = 0; altGoal = altSrc = 0; lastAlt = null; blockH = s.mode === 'static' ? 3000 : null; pitTrap = s.mode === 'pitot' ? Ps(3000) + Q : null; autoT = 0;
+    auto = reduceMotion() || !s.acts ? null : s.mode === 'alt' ? ['altOn', 'altOff', 'altOn'] : ['climb', 'level', 'desc', 'level'];
+    S.view(...[[-20, 14], [-6, 22], [8, 8], [-12, 10], [-28, 10], [8, 8]][i]); };
+  S.show(0);
+  const dial = (g, cx, cy, r, title) => { bezel(g, cx, cy, r, title); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; };
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > 3.0) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    vs = lerp(vs, vsGoal, 1 - Math.pow(0.2, dt)); h += vs / 60 * dt * 6;   // time runs 6x so the change is easy to see
+    altSrc = lerp(altSrc, altGoal, 1 - Math.pow(0.1, dt));
+    const psTrue = Ps(h), psSensed = (blockH != null ? Ps(blockH) : psTrue) - 0.06 * altSrc, ptSensed = pitTrap != null ? pitTrap : psTrue + Q;
+    const ias = 100 * Math.sqrt(Math.max(0, (ptSensed - psSensed) / Q)), altInd = altOf(psSensed);
+    if (lastAlt == null) lastAlt = altInd; const rate = (altInd - lastAlt) / (dt * 6) * 60; lastAlt = altInd; vsiInd = lerp(vsiInd, rate, 1 - Math.pow(0.1, dt));
+    // ice and highlights
+    iceS.visible = st.mode === 'static'; iceP.visible = st.mode === 'pitot';
+    const showLines = st.show !== 'parts'; pitLine.visible = showLines; statLines.forEach(l => l.visible = showLines);
+    lab.pitot.visible = lab.stat.visible = lab.wind.visible = st.show === 'parts' || st.show === 'lines';
+    let i = 0; for (const p of AP) { p.x += 3 * dt; if (p.x > -2.7) p.x = -5; air.put(i++, p.x - 0.25, p.y, p.z, p.x, p.y, p.z, COL.slow); } air.done(); air.visible = st.mode !== 'pitot';
+    panel.draw((g, W, H) => {
+      const r = 122, cy = 150, xs = [175, 512, 849];
+      // airspeed (0-200 kt) with arcs
+      dial(g, xs[0], cy, r, 'AIRSPEED'); const ang = v => (-150 + Math.min(200, v) / 200 * 300) * D;
+      const arc = (a, b, col, rr) => { g.strokeStyle = col; g.lineWidth = 12; g.beginPath(); g.arc(xs[0], cy, rr, ang(a) - Math.PI / 2, ang(b) - Math.PI / 2); g.stroke(); };
+      arc(40, 85, '#fff', r - 14); arc(48, 129, '#2ea043', r - 26); arc(129, 163, '#e3b341', r - 26);
+      g.strokeStyle = '#e5484d'; g.lineWidth = 5; const a1 = ang(163); g.beginPath(); g.moveTo(xs[0] + (r - 32) * Math.sin(a1), cy - (r - 32) * Math.cos(a1)); g.lineTo(xs[0] + (r - 6) * Math.sin(a1), cy - (r - 6) * Math.cos(a1)); g.stroke();
+      g.fillStyle = '#fff'; g.font = '700 26px system-ui'; g.textAlign = 'center'; for (const v of [0, 40, 80, 120, 160, 200]) { const a = ang(v); g.fillText(v, xs[0] + (r - 55) * Math.sin(a), cy - (r - 55) * Math.cos(a) + 9); }
+      needle(g, xs[0], cy, r - 20, ang(ias)); g.font = '800 34px system-ui'; g.fillText(Math.round(ias) + ' kt', xs[0], 345);
+      // altimeter
+      dial(g, xs[1], cy, r, 'ALTITUDE'); g.fillStyle = '#fff'; g.font = '700 30px system-ui'; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.fillText(k, xs[1] + (r - 30) * Math.sin(a), cy - (r - 30) * Math.cos(a) + 10); }
+      needle(g, xs[1], cy, r * 0.5, altInd / 10000 * Math.PI * 2, '#fff', 12); needle(g, xs[1], cy, r - 18, (altInd % 1000) / 1000 * Math.PI * 2, '#fff', 6);
+      g.font = '800 34px system-ui'; g.fillText(Math.round(altInd / 10) * 10 + ' ft', xs[1], 345);
+      // VSI (±2000)
+      dial(g, xs[2], cy, r, 'VERT SPEED'); g.font = '700 26px system-ui'; for (const v of [-2, -1, 0, 1, 2]) { const a = (-90 + v * 70) * D; g.fillText(Math.abs(v), xs[2] + (r - 30) * Math.sin(a), cy - (r - 30) * Math.cos(a) + 9); }
+      needle(g, xs[2], cy, r - 20, (-90 + Math.max(-2000, Math.min(2000, vsiInd)) / 1000 * 70) * D, '#fff', 6);
+      g.font = '800 34px system-ui'; g.fillText((vsiInd > 0 ? '+' : '') + Math.round(vsiInd / 10) * 10 + ' fpm', xs[2], 345);
+      // which pressure feeds each dial
+      g.font = '700 22px system-ui'; g.fillStyle = '#e0812a'; g.fillText('pitot +', xs[0] - 40, 20); g.fillStyle = '#4fb0ff'; g.fillText('static', xs[0] + 40, 20); g.fillText('static', xs[1], 20); g.fillText('static', xs[2], 20);
+    });
+    if (st.mode) S.hud(`Actually flying <b>${Math.round(h / 10) * 10} ft</b>, <b>100 kt</b>, ${Math.abs(vs) < 50 ? 'level' : vs > 0 ? 'climbing' : 'descending'}${st.mode === 'static' ? ' · <span class="bad">static port blocked</span>' : st.mode === 'pitot' ? ' · <span class="bad">pitot and drain blocked</span>' : ''}`); else S.hud('');
+  });
+}
+
+/* ---------- Scene: gyroscopic instruments (Lesson 2) ---------- */
+export function gyro(el) {
+  const steps = [
+    { cap: 'Roll the airplane. What does the gyro do?', txt: 'A spinning gyro has <b>rigidity in space</b>: it keeps pointing the same way. The <b>case</b> rolls with the airplane, but the gyro stays level, so the attitude indicator can show the real horizon.', mode: 'rigid', acts: [{ id: 'bankL', label: '◀ Bank left' }, { id: 'lvl', label: 'Level' }, { id: 'bankR', label: 'Bank right ▶' }] },
+    { cap: 'Push on the spinning wheel. Watch where it moves.', txt: '<b>Precession:</b> a force on a spinning gyro takes effect <b>90° later</b> in the direction of rotation. Friction in the heading indicator causes small precession, so it slowly <b>drifts</b>.', mode: 'prec', acts: [{ id: 'push', label: 'Push the top' }, { id: 'reset', label: 'Reset' }] },
+    { cap: 'The heading indicator drifts. Align it with the compass.', txt: 'Check the heading indicator against the magnetic compass about every <b>15 minutes</b>, in straight, level, unaccelerated flight, and reset it.', mode: 'hi', acts: [{ id: 'wait', label: 'Fly 15 minutes' }, { id: 'align', label: 'Align with compass' }] },
+    { cap: 'The turn coordinator: rate of turn and the ball.', txt: 'Wings on the mark: a <b>standard-rate turn</b>, 3° per second. The ball shows coordination. Ball to the inside of the turn: <b>slip</b>, add rudder that way. Ball to the outside: <b>skid</b>, less rudder. Step on the ball.', mode: 'tc', acts: [{ id: 'coord', label: 'Coordinated' }, { id: 'slip', label: 'Slip' }, { id: 'skid', label: 'Skid' }] },
+  ];
+  const S = shell(el, { steps, camera: [3.2, 2.0, 7.8], target: [0, 0.2, 0], fov: 26 });
+  if (!S) return;
+  const { scene } = S;
+  // instrument case (a cutaway can), gimbal rings and rotor
+  const caseG = new THREE.Group(); scene.add(caseG);
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 3.0, 40, 1, true, 0, Math.PI * 1.25), new THREE.MeshStandardMaterial({ color: 0x3a4049, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide })); can.rotation.x = Math.PI / 2; caseG.add(can);
+  const face = canvasPanel(512, 512, 2.6); face.position.z = 1.52; caseG.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.1, 12, 48), new THREE.MeshStandardMaterial({ color: 0x20252c, metalness: 0.5 })); rim.position.z = 1.52; caseG.add(rim);
+  const outer = new THREE.Group(); caseG.add(outer);            // outer gimbal (pitch/roll freedom)
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 10, 48), new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.3 })); ring1.rotation.x = Math.PI / 2; outer.add(ring1);
+  const inner = new THREE.Group(); outer.add(inner);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 10, 48), new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.3 })); inner.add(ring2);
+  const rotor = new THREE.Group(); inner.add(rotor);
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.22, 40), new THREE.MeshStandardMaterial({ color: 0xb8c2cc, metalness: 0.3, roughness: 0.35 })); rotor.add(wheel);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 10), new THREE.MeshStandardMaterial({ color: 0x5b636d })); rotor.add(axle);
+  const mark = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.12), new THREE.MeshStandardMaterial({ color: 0xe0812a })); mark.position.set(0.56, 0, 0); wheel.add(mark);
+  const pushA = arrowMesh(0xe0812a, 0.8, 0.05), resA = arrowMesh(0x1373be, 0.8, 0.05); scene.add(pushA, resA);
+  const labCase = label('CASE: turns with the airplane', '#18212C'), labGyro = label('GYRO: stays level', '#C9731A'), labPush = label('push here', '#C9731A'), labRes = label('moves here, 90° later', '#1373BE');
+  labCase.position.set(0, -2.0, 0.8); labGyro.position.set(0, 1.85, 0.4); for (const l of [labCase, labGyro, labPush, labRes]) { l.scale.multiplyScalar([labPush, labRes].includes(l) ? 0.45 : 0.8); scene.add(l); }
+  let st = steps[0], bank = 0, bankGoal = 0, tilt = 0, tiltGoal = 0, drift = 0, driftGoal = 0, hdg = 90, slip = 0, slipGoal = 0, spin = 0;
+  const act = id => {
+    ({ bankL: () => bankGoal = 30, bankR: () => bankGoal = -30, lvl: () => bankGoal = 0, push: () => tiltGoal = 1, reset: () => tiltGoal = 0, wait: () => driftGoal += 9, align: () => driftGoal = 0, coord: () => slipGoal = 0, slip: () => slipGoal = 1, skid: () => slipGoal = -1 })[id]?.();
+    S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id));
+  };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { st = s; bankGoal = tiltGoal = slipGoal = 0; if (s.mode === 'hi') driftGoal = drift = 0; autoT = 0; auto = reduceMotion() ? null : s.acts.map(a => a.id).concat(s.mode === 'rigid' ? ['lvl'] : []);
+    S.view(...[[22, 14, [0, 0.2, 0], 8.6], [-28, 10, [0, 0, 0], 5.2], [0, 4, [0, 0.2, 0], 8.6], [0, 4, [0, 0.2, 0], 8.6]][i]); };
+  S.show(0);
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > 2.6) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    const k = 1 - Math.pow(0.05, dt); bank = lerp(bank, st.mode === 'tc' ? -20 : bankGoal, k); tilt = lerp(tilt, tiltGoal, 1 - Math.pow(0.3, dt)); drift = lerp(drift, driftGoal, 1 - Math.pow(0.2, dt)); slip = lerp(slip, slipGoal, k);
+    spin += dt * 25;
+    const rig = st.mode === 'rigid', prec = st.mode === 'prec';
+    // the case rolls with the airplane; the gyro (outer gimbal) counter-rotates so it stays level in space
+    caseG.rotation.z = rig ? bank * D : 0; outer.rotation.z = rig ? -bank * D : 0;
+    // rigidity: spin axis vertical (an attitude gyro). Precession: spin axis toward you, the wheel spinning counterclockwise.
+    rotor.rotation.set(0, spin, 0);
+    if (prec) { inner.rotation.set(Math.PI / 2, 0, 0); outer.rotation.set(0, -tilt * 25 * D, 0); } else { inner.rotation.set(0, 0, 0); if (!rig) outer.rotation.set(0, 0, 0); }
+    labCase.visible = labGyro.visible = rig; labPush.visible = pushA.visible = prec;
+    pushA.position.set(0, 0.62, 1.7); pushA.setLen(1.1); pushA.rotation.set(-Math.PI / 2, 0, 0); labPush.position.set(0.3, 1.15, 1.6); ring1.visible = ring2.visible = !prec;
+    resA.position.set(-0.62, 0, 1.7); resA.setLen(1.1); resA.rotation.set(-Math.PI / 2, 0, 0); resA.visible = labRes.visible = prec && tilt > 0.3; labRes.position.set(-1.2, -0.75, 1.4);
+    // instrument faces
+    face.visible = st.mode !== 'prec'; can.visible = rig; rim.visible = st.mode !== 'prec'; outer.visible = rig || prec;
+    if (st.mode === 'hi' || st.mode === 'tc') { caseG.rotation.z = 0; face.position.z = 1.52; }
+    face.draw((g, W, H) => {
+      const cx = W / 2, cy = H / 2, r = 236;
+      g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
+      if (st.mode === 'rigid') {             // attitude indicator: horizon rotates opposite to the bank
+        g.translate(cx, cy); g.rotate(bank * D); g.fillStyle = '#3a7bd5'; g.fillRect(-400, -400, 800, 400); g.fillStyle = '#8a5a2b'; g.fillRect(-400, 0, 800, 400);
+        g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(-400, 0); g.lineTo(400, 0); g.stroke(); for (const p of [-40, 40]) { g.beginPath(); g.moveTo(-50, p); g.lineTo(50, p); g.stroke(); }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ffb02e'; g.lineWidth = 10; g.beginPath(); g.moveTo(cx - 110, cy); g.lineTo(cx - 35, cy); g.lineTo(cx, cy + 25); g.lineTo(cx + 35, cy); g.lineTo(cx + 110, cy); g.stroke();
+      } else if (st.mode === 'hi') {        // heading indicator card
+        g.fillStyle = '#0d0f12'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(-(hdg + drift) * D); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.textAlign = 'center';
+        for (let d = 0; d < 360; d += 5) { g.lineWidth = d % 30 ? 2 : 4; g.beginPath(); g.moveTo(0, -r + 4); g.lineTo(0, -r + (d % 10 ? 18 : 30)); g.stroke(); if (d % 30 === 0) { g.font = '700 40px system-ui'; g.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[d] ?? d / 10, 0, -r + 74); } g.rotate(5 * D); }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffb02e'; g.beginPath(); g.moveTo(cx, cy - r + 40); g.lineTo(cx - 14, cy - r + 70); g.lineTo(cx + 14, cy - r + 70); g.fill();
+      } else {                              // turn coordinator
+        g.fillStyle = '#0d0f12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 6; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 30px system-ui';
+        for (const a of [0, -20, 20]) { g.save(); g.translate(cx, cy); g.rotate(a * D); g.beginPath(); g.moveTo(-r + 10, 0); g.lineTo(-r + 50, 0); g.moveTo(r - 50, 0); g.lineTo(r - 10, 0); g.stroke(); g.restore(); }
+        g.fillText('L', cx - 150, cy + 95); g.fillText('R', cx + 150, cy + 95); g.font = '600 22px system-ui'; g.fillText('2 MIN', cx, cy + 210);
+        g.save(); g.translate(cx, cy); g.rotate(-bank * D * 1.0 * (20 / 20)); g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.moveTo(-180, 0); g.lineTo(180, 0); g.stroke(); g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fill(); g.lineWidth = 8; g.beginPath(); g.moveTo(0, -18); g.lineTo(0, -55); g.stroke(); g.restore();
+        // inclinometer
+        g.fillStyle = '#e9edf2'; g.beginPath(); g.ellipse(cx, cy + 140, 130, 30, 0, 0, Math.PI); g.lineTo(cx - 130, cy + 140); g.fill();
+        g.strokeStyle = '#222'; g.lineWidth = 3; for (const x of [-24, 24]) { g.beginPath(); g.moveTo(cx + x, cy + 135); g.lineTo(cx + x, cy + 172); g.stroke(); }
+        const bx = cx + slip * -85; g.fillStyle = '#111'; g.beginPath(); g.arc(bx, cy + 150 + Math.abs(slip) * -8, 20, 0, 7); g.fill();
+      }
+      g.restore(); bezel(g, cx, cy, 0, '');
+    });
+    if (st.mode === 'hi') S.hud(`Compass <b>090°</b> · heading indicator <b>${String(Math.round(90 + drift)).padStart(3, '0')}°</b>${Math.abs(drift) > 2 ? ' · <span class="bad">drifted</span>' : ' · <span class="good">aligned</span>'}`);
+    else if (st.mode === 'tc') S.hud(`Right standard-rate turn · ${Math.abs(slip) < 0.2 ? '<span class="good">coordinated</span>' : slip > 0 ? 'slip: ball to the <b>inside</b>, add right rudder' : 'skid: ball to the <b>outside</b>, less right rudder'}`);
+    else if (st.mode === 'rigid') S.hud(`Airplane bank <b>${Math.round(Math.abs(bank))}°</b> ${bank > 1 ? 'left' : bank < -1 ? 'right' : ''} · gyro still level`);
+    else S.hud(tilt > 0.3 ? 'The push went in at the top; the wheel tipped at the side, 90° around' : 'The wheel spins fast; now push down on the top of it');
+  });
+}
+
+/* ---------- Scene: magnetic compass errors (Lesson 2) ----------
+   Teaching model of the Northern Hemisphere errors: turning error = 30° × cos(heading), acceleration error = 15° × sin(heading). */
+export function compass(el) {
+  const steps = [
+    { cap: 'Turn right from north. Watch the compass.', txt: 'Turning from a <b>northerly</b> heading, the compass first swings the <b>wrong way</b> and lags behind. When turning <b>to</b> north, roll out <b>before</b> the compass reaches north: <b>U</b>ndershoot <b>N</b>orth.', start: 0, turn: 1, acts: [{ id: 'go', label: 'Turn right from north' }] },
+    { cap: 'Now turn right from south.', txt: 'Turning from a <b>southerly</b> heading, the compass <b>leads</b> the turn. When turning <b>to</b> south, roll out <b>after</b> the compass passes south: <b>O</b>vershoot <b>S</b>outh.', start: 180, turn: 1, acts: [{ id: 'go', label: 'Turn right from south' }] },
+    { cap: 'Fly east and change speed.', txt: 'On an east or west heading, <b>accelerating</b> makes the compass show a turn toward <b>north</b>, and <b>decelerating</b> shows a turn toward <b>south</b>: <b>ANDS</b>. The airplane is not actually turning.', start: 90, turn: 0, acts: [{ id: 'acc', label: 'Accelerate' }, { id: 'dec', label: 'Decelerate' }, { id: 'steady', label: 'Steady' }] },
+  ];
+  const S = shell(el, { steps, camera: [-6.5, 7.5, 6.5], target: [0, 0, 0], fov: 25 });
+  if (!S) return;
+  const { scene } = S;
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: 0x6f9a52, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.y = -1.6; scene.add(grass);
+  for (const [txt, x, z] of [['N', 0, -8], ['E', 8, 0], ['S', 0, 8], ['W', -8, 0]]) { const l = label(txt, '#18212C'); l.position.set(x, -1.0, z); scene.add(l); }
+  const { P, surf } = trainer(); surf.cg.visible = false; P.scale.setScalar(0.55); scene.add(P);
+  const over = S.over; over.hidden = false; over.innerHTML = '<canvas width="360" height="170"></canvas>'; const cg = over.querySelector('canvas').getContext('2d');
+  over.style.top = '78px'; over.style.width = '58%'; over.style.maxWidth = '280px';
+  let st = steps[0], hdg = 0, turning = false, turned = 0, accel = 0, accelGoal = 0, ind = 0, shown = 0;
+  const act = id => { if (id === 'go') { hdg = st.start; turned = 0; turning = true; } if (id === 'acc') accelGoal = 1; if (id === 'dec') accelGoal = -1; if (id === 'steady') accelGoal = 0; S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id)); };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { st = s; hdg = s.start; turning = false; turned = 0; accel = accelGoal = 0; shown = s.start; autoT = 0; auto = reduceMotion() ? null : s.turn ? ['go'] : ['acc', 'steady', 'dec', 'steady']; };
+  S.show(0);
+  const wrap = a => ((a % 360) + 360) % 360, sdiff = (a, b) => ((a - b + 540) % 360) - 180;
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > (st.turn ? 0.8 : 2.4)) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    let bank = 0;
+    if (turning) { const r = 9 * dt; hdg = wrap(hdg + r); turned += r; bank = 20; if (turned >= 90) turning = false; }
+    accel = lerp(accel, accelGoal, 1 - Math.pow(0.1, dt));
+    const turnErr = bank > 1 ? -30 * Math.cos(hdg * D) : 0, accErr = -15 * accel * Math.sin(hdg * D);
+    ind = wrap(hdg + turnErr + accErr); shown = wrap(shown + sdiff(ind, shown) * (1 - Math.pow(0.05, dt)));
+    P.rotation.set(0, (90 - hdg) * D, 0); P.rotateX(bank * D);   // heading 0 = north (−Z); nose is local +X
+    P.position.y = 0.4 + Math.sin(t * 1.2) * 0.04;
+    // compass strip window, like the real wet compass
+    const W = 360, H = 170; cg.clearRect(0, 0, W, H); cg.fillStyle = '#111'; cg.beginPath(); cg.roundRect(0, 0, W, 120, 16); cg.fill();
+    cg.save(); cg.beginPath(); cg.roundRect(8, 8, W - 16, 104, 12); cg.clip(); cg.fillStyle = '#f2f2f2'; cg.textAlign = 'center';
+    for (let d = -60; d <= 60; d += 5) { const v = wrap(Math.round(shown / 5) * 5 + d), x = W / 2 - sdiff(v, shown) * 4.2;   // a wet compass card reads backward cg.strokeStyle = '#f2f2f2'; cg.lineWidth = v % 30 ? 2 : 4; cg.beginPath(); cg.moveTo(x, 12); cg.lineTo(x, v % 10 ? 30 : 40); cg.stroke();
+      if (v % 30 === 0) { cg.font = '800 34px system-ui'; cg.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[v] ?? v / 10, x, 82); } }
+    cg.restore(); cg.strokeStyle = '#ff5a4f'; cg.lineWidth = 4; cg.beginPath(); cg.moveTo(W / 2, 6); cg.lineTo(W / 2, 114); cg.stroke();
+    cg.fillStyle = '#fff'; cg.font = '700 20px system-ui'; cg.textAlign = 'left'; cg.fillText('Compass ' + String(Math.round(shown)).padStart(3, '0') + '°', 8, 150); cg.textAlign = 'right'; cg.fillText('Actual ' + String(Math.round(hdg)).padStart(3, '0') + '°', W - 8, 150);
+    const err = sdiff(shown, hdg);
+    S.hud(st.turn ? (turning ? `Turning right · compass ${err < -3 ? '<b>lags</b> (shows the wrong way)' : err > 3 ? '<b>leads</b> the turn' : 'close'}` : 'Tap to start a standard-rate turn') : `${accel > 0.2 ? 'Accelerating' : accel < -0.2 ? 'Decelerating' : 'Steady'} on <b>east</b> · compass shows ${Math.abs(err) < 2 ? 'east' : err < 0 ? 'a turn toward <b>north</b>' : 'a turn toward <b>south</b>'}`);
+  });
+}

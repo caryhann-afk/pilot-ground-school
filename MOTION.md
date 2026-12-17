@@ -21,16 +21,18 @@ Add one with an `ANIMS` entry in app.js that imports `/scenes.js`, then `<div cl
 - `lift`: airflow over an airfoil, showing the angle of attack, airspeed, lift compared with weight, and the stall.
 - `drag`: parasite, induced, and total drag curves with a moving airspeed marker (L/Dmax).
 
+## Built (Lesson 2)
+- `engine3d`: cutaway cylinder, four strokes step by step, magneto check (including a hot magneto), mixture.
+- `pitot3d`: pitot tube, static port and plumbing; live airspeed/altimeter/VSI; static blocked, pitot and drain blocked, alternate static.
+- `gyro3d`: rigidity in space (case rolls, gyro stays level), precession, heading indicator drift and alignment, turn coordinator and ball.
+- `compass3d`: northerly turning error (lag from north, lead from south) and acceleration error (ANDS), with a wet-compass card.
+
 ## Planned (not started)
 Priority: H = high, M = medium, L = low.
 
 | Lesson | Graphic | What it teaches | ACS | Priority |
 |---|---|---|---|---|
-| G2 | Four-stroke engine cycle: intake, compression, power, exhaust, with spark timing and dual magnetos | Powerplant | I.G.K1c | H |
 | G2 | Carburetor icing: air speeds up in the venturi, the temperature falls, ice builds, the RPM drops, and carb heat clears it | Powerplant | I.G.K1c | H |
-| G2 | Pitot-static system: ram and static pressure feed the airspeed indicator, altimeter, and VSI; blocked pitot or static port shows the wrong indications | Flight instruments | I.G.K1h | H |
-| G2 | Gyroscopic instruments: rigidity in space and precession in the attitude indicator, heading indicator, and turn coordinator | Flight instruments | I.G.K1h | M |
-| G2 | Magnetic compass errors: turning (north lags, south leads) and acceleration (ANDS) | Flight instruments | I.G.K1h | H |
 | G3 | Airport lighting and VASI/PAPI: the glide path indications change as the airplane moves high or low | Airport operations | II.D, III.A | H |
 | G3 | Traffic pattern: an airplane flies the pattern with the legs and radio calls labeled; wind direction picks the runway | Traffic pattern | III.B | M |
 | G5 | Load factor in turns: the bank angle slider shows the G load and the rise in stall speed (about 1.41 times at 60°) | Load factor, stalls | VII.B, VII.C | H |

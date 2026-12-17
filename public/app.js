@@ -1708,7 +1708,7 @@ function scene3d(name, fallback) {
 }
 const ANIMS = {
   // Guided 3D scenes live in /scenes.js (three.js), loaded only when a lesson screen has one.
-  axes3d: scene3d('axes'), lift3d: scene3d('lift', 'lift'), venturi3d: scene3d('venturi', 'venturi'), drag3d: scene3d('drag', 'drag'), flaps3d: scene3d('flaps'), ground3d: scene3d('ground'),
+  axes3d: scene3d('axes'), lift3d: scene3d('lift', 'lift'), venturi3d: scene3d('venturi', 'venturi'), drag3d: scene3d('drag', 'drag'), flaps3d: scene3d('flaps'), ground3d: scene3d('ground'), engine3d: scene3d('engine'), pitot3d: scene3d('pitot'), gyro3d: scene3d('gyro'), compass3d: scene3d('compass'),
   // Drag curve: parasite drag ~ V², induced drag ~ 1/V². Total is lowest where they are equal (L/Dmax).
   // Teaching model scaled so L/Dmax falls at 70 kt; not data for any airplane.
   drag: {
