@@ -78,7 +78,7 @@ function shell(el, { steps, camera: camPos = [-8.6, 4.4, 8.6], target = [0, 0, 0
     hud(t) { const h = el.querySelector('.sc-hud'); h.hidden = !t; if (t) h.innerHTML = t; },
     over: el.querySelector('.sc-over'),
     set onStep(f) { onStep = f; }, show, get step() { return step; },
-    view(azDeg, elDeg) { goalView = [azDeg * D, elDeg * D]; },
+    view(azDeg, elDeg, at, dst) { goalView = [azDeg * D, elDeg * D, at ? new THREE.Vector3(...at) : null, dst || null]; },
     loop(fn) {
       let last = performance.now();
       const frame = now => {
@@ -89,7 +89,7 @@ function shell(el, { steps, camera: camPos = [-8.6, 4.4, 8.6], target = [0, 0, 0
         size();
         el.classList.toggle('dark', isDark());
         for (const c of clouds.children) { c.position.x += c.userData.v * dt; if (c.position.x > 24) c.position.x = -24; }
-        if (goalView && !drag) { const k = 1 - Math.pow(0.05, dt); az = lerp(az, goalView[0], k); el2 = lerp(el2, goalView[1], k); placeCam(); if (Math.abs(az - goalView[0]) + Math.abs(el2 - goalView[1]) < 0.002) goalView = null; }
+        if (goalView && !drag) { const k = 1 - Math.pow(0.05, dt); az = lerp(az, goalView[0], k); el2 = lerp(el2, goalView[1], k); if (goalView[2]) tgt.lerp(goalView[2], k); if (goalView[3]) dist = lerp(dist, goalView[3], k); placeCam(); if (Math.abs(az - goalView[0]) + Math.abs(el2 - goalView[1]) < 0.002 && (!goalView[2] || tgt.distanceTo(goalView[2]) < 0.01) && (!goalView[3] || Math.abs(dist - goalView[3]) < 0.01)) goalView = null; }
         fn(dt, now / 1000);
         renderer.render(scene, cam);
       };
@@ -162,15 +162,16 @@ function trainer() {
   add(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), dark, 1.35, -0.55, 0);
 
   // tail: horizontal stabilizer + elevator, vertical fin + rudder
-  add(new THREE.BoxGeometry(0.55, 0.06, 1.9), white, -2.95, 0.1, 0);
-  const elev = new THREE.Group(); elev.position.set(-3.22, 0.1, 0); P.add(elev);
+  const stab = new THREE.Group(); stab.position.set(-2.95, 0.1, 0); P.add(stab);   // pivots only when shown as a stabilator
+  add(new THREE.BoxGeometry(0.55, 0.06, 1.9), white, 0, 0, 0, stab);
+  const elev = new THREE.Group(); elev.position.set(-0.27, 0, 0); stab.add(elev);
   add(new THREE.BoxGeometry(0.3, 0.05, 1.9), orange, -0.15, 0, 0, elev);
   const fin = add(new THREE.BoxGeometry(0.6, 0.85, 0.06), white, -2.95, 0.5, 0); fin.geometry.translate(0, 0, 0);
   const rud = new THREE.Group(); rud.position.set(-3.25, 0.52, 0); P.add(rud);
   add(new THREE.BoxGeometry(0.32, 0.95, 0.05), blue, -0.16, 0, 0, rud);
   const trim = new THREE.Group(); trim.position.set(-0.3, 0, 0.45); elev.add(trim);
-  add(new THREE.BoxGeometry(0.1, 0.035, 0.42), dark, -0.05, 0, 0, trim);
-  Object.assign(surf, { elev, rud, trim, prop });
+  add(new THREE.BoxGeometry(0.16, 0.04, 0.5), dark, -0.08, 0, 0, trim);
+  Object.assign(surf, { elev, rud, trim, prop, stab });
 
   // center of gravity marker (the black-and-white CG symbol)
   const cg = new THREE.Group(); cg.position.set(0.3, 0.12, 0); P.add(cg);
@@ -508,5 +509,136 @@ export function drag(el) {
     if (st.chart) drawChart(v);
     const tot = par(v) + ind(v);
     S.hud(`<b>${Math.round(v)} kt</b> · parasite ${par(v).toFixed(1)} · induced ${ind(v).toFixed(1)} · total <b>${tot.toFixed(1)}</b>${Math.abs(v - VB) < 4 ? ' · <span class="good">least drag</span>' : ''}`);
+  });
+}
+
+
+/* ---------- airfoil cross-sections with the four flap types (for the flaps scene) ---------- */
+function flapSection(type) {
+  const CH = 2.4, X0 = -1.2, HU = 0.72;                      // chord, leading edge x, hinge at 72% chord
+  const up = u => 0.5 * Math.sqrt(Math.max(0, u)) * (1 - u), lo = u => -0.04 * Math.sin(Math.PI * u);
+  const pt = (u, f) => new THREE.Vector2(X0 + u * CH, f(u));
+  const g = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: 0xf2f5f9, roughness: 0.4 }), flapM = new THREE.MeshStandardMaterial({ color: 0x1f5fae, roughness: 0.5 });
+  const ext = (shape, m) => { const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.4, bevelEnabled: false }); geo.translate(0, 0, -0.7); return new THREE.Mesh(geo, m); };
+  const poly = pts => { const sh = new THREE.Shape(); sh.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) sh.lineTo(q.x, q.y); return sh; };
+  const span = (a, b, f, n = 24) => Array.from({ length: n + 1 }, (_, i) => pt(a + (b - a) * i / n, f));
+  const hx = X0 + HU * CH, hy = (up(HU) + lo(HU)) / 2;
+  if (type === 'split') {
+    g.add(ext(poly([...span(0, 1, up), ...span(1, 0, lo, 30)]), white));                     // whole airfoil stays
+    const plate = poly([new THREE.Vector2(0, 0), new THREE.Vector2(0.62, 0), new THREE.Vector2(0.62, 0.03), new THREE.Vector2(0, 0.03)]);
+    const m = ext(plate, flapM); const pv = new THREE.Group(); pv.position.set(hx - 0.02, lo(HU), 0); pv.add(m); pv.rotation.z = -45 * D; g.add(pv); return g;
+  }
+  // main part: leading edge to the hinge (slotted and Fowler get a rounded cove)
+  g.add(ext(poly([...span(0, HU, up), ...span(HU, 0, lo)]), white));
+  const flap = poly([pt(HU, up), ...span(HU, 1, up).slice(1), ...span(1, HU, lo).slice(1)].map(v => new THREE.Vector2(v.x - hx, v.y - hy)));
+  const m = ext(flap, flapM); const pv = new THREE.Group(); pv.add(m); g.add(pv);
+  const set = { plain: [0, 0, 30], slotted: [0.06, -0.08, 32], fowler: [0.55, -0.12, 25] }[type];
+  pv.position.set(hx + set[0], hy + set[1], 0); pv.rotation.z = -set[2] * D;
+  return g;
+}
+
+/* ---------- Scene: flaps and trim (Lesson 1) ---------- */
+export function flaps(el) {
+  const steps = [
+    { cap: 'Flaps are on the inboard trailing edge of each wing.', txt: 'The <b>ailerons</b> are outboard, near the wingtips. The <b>flaps</b> are inboard, next to the fuselage, and both sides always move together.', view: [-105, 42, [-0.3, 0.4, 0], 10] },
+    { cap: 'Tap to lower the flaps.', txt: 'Lowering flaps adds <b>camber</b>, so the wing makes <b>more lift and more drag</b>. You can fly slower (a lower stall speed) and descend more steeply without speeding up. Expect the nose to pitch as they move, and stay below the top of the <b>white arc</b>.', view: [-118, 14, [-0.3, 0.4, 1.2], 8.5], acts: [{ id: 'f0', label: 'UP' }, { id: 'f10', label: '10°' }, { id: 'f20', label: '20°' }, { id: 'f30', label: 'FULL' }] },
+    { cap: 'Four kinds of flaps. Tap each one.', txt: '', view: [0, 6, [0, 0, 0], 6.5], sec: true, acts: [{ id: 'plain', label: 'Plain' }, { id: 'split', label: 'Split' }, { id: 'slotted', label: 'Slotted' }, { id: 'fowler', label: 'Fowler' }] },
+    { cap: 'Trim holds the controls for you. Watch the small tab on the elevator.', txt: 'A <b>trim tab</b> moves <b>opposite</b> to the elevator. To hold the nose up, the tab goes <b>down</b>; air pushes on it and holds the elevator <b>up</b>. Fly the attitude first, <b>then</b> trim away the pressure.', view: [-30, 16, [-3.2, 0.3, 0.2], 4.2], tail: true, acts: [{ id: 'tUp', label: 'Trim nose up' }, { id: 'tDn', label: 'Trim nose down' }] },
+    { cap: 'Some airplanes have a stabilator: the whole tail moves.', txt: 'A <b>stabilator</b> is one piece that pivots. Its <b>antiservo tab</b> moves in the <b>same</b> direction as the trailing edge. That makes the control firmer, so you do not over-control, and it also works as the trim tab.', view: [-30, 16, [-3.2, 0.3, 0.2], 4.2], tail: true, stabi: true, acts: [{ id: 'sUp', label: 'Pull: nose up' }, { id: 'sDn', label: 'Push: nose down' }] },
+  ];
+  const TYPES = {
+    plain: '<b>Plain flap:</b> the simplest. The rear of the wing hinges down, adding camber and lift, with a big increase in drag.',
+    split: '<b>Split flap:</b> only a plate on the <b>bottom</b> of the wing hinges down. It adds a little more lift than a plain flap, but much more drag from the turbulent air behind it.',
+    slotted: '<b>Slotted flap:</b> a gap opens between the wing and the flap. High-pressure air from below flows through the slot and keeps the air on top of the flap smooth, so it makes more lift.',
+    fowler: '<b>Fowler flap:</b> slides <b>back</b> on tracks before it tips down, so it adds wing <b>area</b> as well as camber. It makes the most lift with the least drag.',
+  };
+  const S = shell(el, { steps, camera: [-7, 5, -6], fov: 24 });
+  if (!S) return;
+  const { scene } = S;
+  const { P, surf } = trainer(); scene.add(P); surf.cg.visible = false;
+  const hi = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.5 }); for (const fl of [surf.flapL, surf.flapR]) fl.children[0].material = hi;
+  const fLab = label('FLAPS', '#9A7400'), aLab = label('AILERONS', '#1F5FAE'); fLab.position.set(-0.9, 1.0, 1.1); aLab.position.set(-0.8, 1.0, 3.2); P.add(fLab, aLab);
+  const tabLab = label('trim tab', '#C9731A'); tabLab.position.set(-3.55, 1.05, 0.75); tabLab.scale.multiplyScalar(0.55); P.add(tabLab);
+  const secs = {}; for (const t of Object.keys(TYPES)) { const g = flapSection(t); g.visible = false; g.position.set(0, 0, 0); g.scale.setScalar(1.5); scene.add(g); secs[t] = g; }
+  const wind = streaks(60); scene.add(wind); const WP = []; for (let i = 0; i < 60; i++) WP.push({ x: -4 + Math.random() * 8, y: -1 + Math.random() * 2, z: -0.6 + Math.random() * 1.2 });
+  const goal = { flap: 0, elev: 0, tab: 0, stab: 0, pitch: 0 }, cur = { ...goal }; let st = steps[0], sec = 'plain';
+  const act = id => {
+    ({ f0: () => Object.assign(goal, { flap: 0, pitch: 0 }), f10: () => Object.assign(goal, { flap: 10, pitch: 1.5 }), f20: () => Object.assign(goal, { flap: 20, pitch: 3 }), f30: () => Object.assign(goal, { flap: 30, pitch: 4 }),
+      tUp: () => Object.assign(goal, { elev: -12, tab: 18 }), tDn: () => Object.assign(goal, { elev: 10, tab: -16 }),
+      sUp: () => Object.assign(goal, { stab: -10, tab: -14 }), sDn: () => Object.assign(goal, { stab: 8, tab: 12 }) })[id]?.();
+    if (TYPES[id]) { sec = id; S.txt.innerHTML = TYPES[id]; }
+    S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id));
+  };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { st = s; Object.assign(goal, { flap: 0, elev: 0, tab: 0, stab: 0, pitch: 0 }); autoT = 0; auto = reduceMotion() || !s.acts ? null : s.acts.map(a => a.id); S.view(...s.view); if (s.sec) act('plain'); };
+  S.show(0);
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > 2.3) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    const k = 1 - Math.pow(0.03, dt); for (const n in cur) cur[n] = lerp(cur[n], goal[n], k);
+    P.visible = !st.sec; for (const [n, g] of Object.entries(secs)) g.visible = !!st.sec && n === sec;
+    // flaps: trailing edge down is a positive rotation about the hinge (the trailing edge points to -X)
+    surf.flapL.rotation.z = surf.flapR.rotation.z = cur.flap * D;
+    P.rotation.set(0, 0, cur.pitch * D); P.position.y = Math.sin(t * 1.2) * 0.04; surf.prop.rotation.x += dt * 40;
+    if (st.stabi) { surf.stab.rotation.z = cur.stab * D; surf.elev.rotation.z = 0; } else { surf.stab.rotation.z = 0; surf.elev.rotation.z = cur.elev * D; }
+    surf.trim.rotation.z = cur.tab * D;
+    fLab.visible = aLab.visible = S.step <= 1; tabLab.visible = !!st.tail;
+    wind.visible = !!st.sec; if (st.sec) { let i = 0; for (const p of WP) { p.x += 3 * dt; if (p.x > 4) p.x = -4; wind.put(i++, p.x - 0.3, p.y, p.z, p.x, p.y, p.z, COL.slow); } wind.done(); }
+    if (S.step === 1) { const f = cur.flap / 30, vs = Math.round(48 - 8 * f); S.hud(`Flaps <b>${Math.round(cur.flap)}°</b> · lift <b>+${Math.round(f * 45)}%</b> · drag <b>+${Math.round(f * 120)}%</b> · stall speed about <b>${vs} kt</b>`); }
+    else if (st.tail) S.hud(st.stabi ? `Stabilator ${cur.stab < -1 ? 'trailing edge <b>up</b>' : cur.stab > 1 ? 'trailing edge <b>down</b>' : 'neutral'} · antiservo tab moves the <b>same</b> way` : `Elevator ${cur.elev < -1 ? '<b>up</b>' : cur.elev > 1 ? '<b>down</b>' : 'neutral'} · trim tab ${cur.tab > 1 ? '<b>down</b>' : cur.tab < -1 ? '<b>up</b>' : 'neutral'}: <b>opposite</b>`);
+    else S.hud('');
+  });
+}
+
+/* ---------- Scene: ground effect (Lesson 1) ----------
+   Induced drag reduction by height in wingspans, from the FAA PHAK: about 1.4% at one span, 23.5% at 1/4 span, 47.6% at 1/10 span. */
+export function ground(el) {
+  const tbl = [[0, 70], [0.1, 47.6], [0.25, 23.5], [0.5, 8], [1, 1.4], [1.5, 0]];
+  const cut = hb => { for (let i = 1; i < tbl.length; i++) if (hb <= tbl[i][0]) { const [a, b] = [tbl[i - 1], tbl[i]]; return a[1] + (b[1] - a[1]) * (hb - a[0]) / (b[0] - a[0]); } return 0; };
+  const SPAN = 9;                                        // trainer wingspan in scene units
+  const steps = [
+    { cap: 'High above the ground, the wingtip vortices are full size.', txt: 'Every wing pushes air down (downwash) and rolls up <b>wingtip vortices</b>. They are the source of <b>induced drag</b>.', h: 2.5 },
+    { cap: 'Now bring the airplane down close to the runway.', txt: 'Within about <b>one wingspan</b> of the ground, the ground gets in the way of the downwash and the vortices. Induced drag drops, so the wing makes the same lift with less power: this is <b>ground effect</b>. Watch the induced drag fall.', h: 2.5, acts: [{ id: 'h25', label: '2½ spans' }, { id: 'h1', label: '1 span' }, { id: 'h025', label: '¼ span' }, { id: 'h01', label: '1/10 span' }] },
+    { cap: 'Landing: come in too fast and the airplane floats.', txt: 'With less drag, extra speed is hard to lose in ground effect. The airplane <b>floats</b> down the runway and uses it up. Fly the right approach speed.', h: 0.6, float: true },
+    { cap: 'Takeoff: the airplane can lift off before it is ready to climb.', txt: 'Ground effect can let the airplane fly at a speed that is <b>too slow to climb</b> out of it. Climb above one wingspan too early and induced drag comes back: the airplane can <b>settle back</b> onto the runway. Accelerate in ground effect to the right climb speed first.', h: 0.1, take: true },
+  ];
+  const S = shell(el, { steps, camera: [-10, 2, 9], target: [0, -0.5, 0], fov: 26 });
+  if (!S) return;
+  const { scene } = S;
+  const world = new THREE.Group(); scene.add(world);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x6f9a52, roughness: 1 })); grass.rotation.x = -Math.PI / 2; world.add(grass);
+  const rw = new THREE.Mesh(new THREE.PlaneGeometry(400, 7), new THREE.MeshStandardMaterial({ color: 0x4a4f56, roughness: 0.9 })); rw.rotation.x = -Math.PI / 2; rw.position.y = 0.01; world.add(rw);
+  const dashes = []; for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.18), new THREE.MeshBasicMaterial({ color: 0xffffff })); d.rotation.x = -Math.PI / 2; d.position.set(-60 + i * 5, 0.02, 0); world.add(d); dashes.push(d); }
+  const { P, surf } = trainer(); scene.add(P); surf.cg.visible = false;
+  const NV = 400, vGeo = new THREE.BufferGeometry(), vPos = new Float32Array(NV * 3); vGeo.setAttribute('position', new THREE.BufferAttribute(vPos, 3));
+  const vort = new THREE.Points(vGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.1, transparent: true, opacity: 0.85, depthWrite: false })); vort.frustumCulled = false; scene.add(vort);
+  const VA = []; for (let i = 0; i < NV; i++) VA.push({ side: i % 2 ? 1 : -1, age: Math.random() });
+  const downs = []; for (let i = 0; i < 4; i++) { const a = arrowMesh(0xe0812a, 1, 0.04); a.rotation.z = Math.PI; scene.add(a); downs.push(a); }
+  const hLine = new THREE.Mesh(new THREE.BoxGeometry(60, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8 })); hLine.position.y = SPAN; world.add(hLine);
+  const hLab = label('one wingspan above the ground', '#8A6D00'); hLab.position.set(4, SPAN + 0.5, 0); world.add(hLab);
+  let st = steps[0], hGoal = 2.5, hb = 2.5, tt = 0;
+  const act = id => { const m = { h25: 2.5, h1: 1, h025: 0.25, h01: 0.1 }[id]; if (m != null) hGoal = m; S.acts.querySelectorAll('.sc-act').forEach(b => b.classList.toggle('on', b.dataset.a === id)); };
+  S.acts.addEventListener('click', e => { const b = e.target.closest('.sc-act'); if (b) act(b.dataset.a); });
+  let auto = null, autoT = 0;
+  S.onStep = (s, i) => { st = s; hGoal = s.h; tt = 0; autoT = 0; auto = reduceMotion() || !s.acts ? null : ['h1', 'h025', 'h01']; S.view([-50, -55, -20, -20][i], [12, 10, 6, 6][i]); };
+  S.show(0);
+  let x = 0;
+  S.loop((dt, t) => {
+    if (auto) { autoT += dt; if (autoT > 2.6) { autoT = 0; act(auto.shift()); if (!auto.length) auto = null; } }
+    tt += dt;
+    if (st.float) { const c = (tt % 8) / 8; hGoal = c < 0.15 ? 0.6 - c / 0.15 * 0.45 : c < 0.85 ? 0.15 - (c - 0.15) / 0.7 * 0.08 : 0.07; }      // flare, then a long float
+    if (st.take) { const c = (tt % 9) / 9; hGoal = c < 0.25 ? 0.02 + c / 0.25 * 0.1 : c < 0.5 ? 0.12 + (c - 0.25) / 0.25 * 0.9 : c < 0.75 ? 1.02 - (c - 0.5) / 0.25 * 0.95 : 0.07; }  // lift off, climb too early, settle back
+    hb = lerp(hb, hGoal, 1 - Math.pow(0.12, dt));
+    const wingY = Math.max(1.74, hb * SPAN), Yg = wingY - 0.62; world.position.y = -Yg;   // the ground moves; the airplane stays centered
+    const red = cut(hb), iv = 1 - red / 100;
+    P.rotation.set(0, 0, (st.take && hb > 0.3 ? 7 : st.float ? 4 : 2) * D); surf.prop.rotation.x += dt * 40;
+    x += dt * 9; for (const d of dashes) { d.position.x -= dt * 9; if (d.position.x < -60) d.position.x += 200; }
+    // vortices squash and weaken near the ground
+    const sq = Math.min(1, hb * 1.6 + 0.12);
+    VA.forEach((p, n) => { p.age += dt * 0.6; if (p.age > 1) p.age -= 1; const a = p.age, ang = a * 30 * p.side + t * 6 * p.side, rad = (0.12 + a * 0.32) * (0.4 + 0.6 * iv);
+      vPos.set([-a * 9, Math.max(-Yg + 0.05, 0.62 - a * 0.8 * sq + Math.sin(ang) * rad * sq), p.side * (4.45 + a * (1 - sq) * 1.5) + Math.cos(ang) * rad], n * 3); });
+    vGeo.attributes.position.needsUpdate = true; vort.material.opacity = 0.2 + 0.7 * iv;
+    downs.forEach((d, i) => { const z = -3 + i * 2, room = Yg + 0.4; d.position.set(-1.2, 0.2, z); d.setLen(Math.max(0.15, Math.min(1.6, room - 0.4) * iv)); d.visible = !st.take; });
+    S.hud(`Height <b>${hb >= 1 ? hb.toFixed(1) : hb < 0.12 ? '1/10' : hb < 0.4 ? '¼' : hb.toFixed(1)}</b> wingspan${hb > 1.05 ? 's' : ''} · induced drag <b>−${Math.round(red)}%</b>${red > 20 ? ' · <span class="good">in ground effect</span>' : ''}`);
   });
 }

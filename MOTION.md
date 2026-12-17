@@ -14,6 +14,8 @@ Add one with an `ANIMS` entry in app.js that imports `/scenes.js`, then `<div cl
 - `lift3d` (guided 3D scene): airfoil, Bernoulli, Newton's third law, angle of attack, stall, lift vs airspeed squared.
 - `venturi3d` (guided 3D scene): venturi speed-up and pressure gauges, a wing as half a venturi, carburetor ice and carb heat.
 - `drag3d` (guided 3D scene): parasite drag streaks and types, wingtip vortices, speed for least drag with a live chart.
+- `flaps3d` (guided 3D scene): flap location, flap settings with lift/drag/stall speed, plain/split/slotted/Fowler sections, trim tab, stabilator antiservo tab.
+- `ground3d` (guided 3D scene): vortices and downwash shrinking near the runway, induced drag reduction by height (PHAK values), floating on landing, settling back on takeoff.
 - `axes3d` (guided 3D scene): CG, roll/pitch/yaw with control surfaces, free play, and adverse yaw with and without rudder.
 - `venturi`: Bernoulli's principle in a venturi tube, with pressure gauges and a throat-width slider.
 - `lift`: airflow over an airfoil, showing the angle of attack, airspeed, lift compared with weight, and the stall.
@@ -24,8 +26,6 @@ Priority: H = high, M = medium, L = low.
 
 | Lesson | Graphic | What it teaches | ACS | Priority |
 |---|---|---|---|---|
-| G1 | Flaps and trim: a flap lowers to show more lift and drag; a trim tab moves opposite the elevator | Secondary controls | I.G.K1b | M |
-| G1 | Ground effect: near the ground, downwash and vortices shrink and the airplane floats (vortices are in drag3d) | Ground effect | I.F.K3 | M |
 | G2 | Four-stroke engine cycle: intake, compression, power, exhaust, with spark timing and dual magnetos | Powerplant | I.G.K1c | H |
 | G2 | Carburetor icing: air speeds up in the venturi, the temperature falls, ice builds, the RPM drops, and carb heat clears it | Powerplant | I.G.K1c | H |
 | G2 | Pitot-static system: ram and static pressure feed the airspeed indicator, altimeter, and VSI; blocked pitot or static port shows the wrong indications | Flight instruments | I.G.K1h | H |

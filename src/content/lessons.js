@@ -58,6 +58,8 @@ const BODY = {
 <li><b>Induced drag</b> is the by-product of making lift. It is greatest at <b>low airspeed and high angle of attack</b>, and it decreases as airspeed increases. It is also what creates <b>wingtip vortices</b>.</li></ul>
 <p>Because one rises with speed and the other falls, total drag is lowest at one airspeed. That speed gives the <b>best lift-to-drag ratio</b> (L/D<sub>max</sub>), which is also where the airplane glides farthest. In your airplane it is close to the published best glide speed.</p>
 <div class="anim-slot" data-anim="drag3d"></div>
+<p><b>Ground effect</b> is induced drag getting smaller near the ground. Within about one wingspan of the surface, the ground interferes with the downwash and the wingtip vortices, so induced drag drops: by about a quarter at one-quarter wingspan, and by nearly half at one-tenth. That is why an airplane floats when it lands fast, and why it can lift off before it is able to climb.</p>
+<div class="anim-slot" data-anim="ground3d"></div>
 
 <h3>The three axes and the primary flight controls <span class="code">I.G.K1a</span></h3>
 <div class="anim-slot" data-anim="axes3d"></div>
@@ -71,6 +73,7 @@ const BODY = {
 <h3>Flaps and trim <span class="code">I.G.K1b</span></h3>
 <p><b>Flaps</b> are hinged sections on the inboard trailing edge of each wing. Lowering them increases camber, so the wing makes more lift <b>and</b> more drag. That lets you fly slower (a lower stall speed) and descend more steeply without gaining speed, which is why flaps are used for approach and landing and sometimes for short- or soft-field takeoffs. Common types are <b>plain</b>, <b>split</b>, <b>slotted</b>, and <b>Fowler</b> flaps (which also slide back to increase wing area). Expect a pitch change when flaps move, and never exceed the maximum flap extended speed (the top of the white arc).</p>
 <p><b>Trim</b> removes the control pressure you would otherwise have to hold. A <b>trim tab</b> on the trailing edge of the elevator moves <b>opposite</b> to the way you want the elevator to go: to hold the nose up, the tab moves down, which pushes the elevator up. A stabilator uses an <b>antiservo tab</b>, which moves in the same direction as the trailing edge to make the control firmer and provide trim. Fly the attitude you want with the controls first, <b>then trim</b> to hold it; trim is not a way to fly the airplane.</p>
+<div class="anim-slot" data-anim="flaps3d"></div>
 
 <h3>Managing risk with PAVE <span class="code">II.A.R1</span> <span class="code">II.A.R2</span> <span class="code">II.A.R3</span></h3>
 <p>Most accidents start on the ground, with a hazard nobody noticed or a risk someone accepted. Risk management is a habit you build from the first lesson: identify the hazards, judge the risk, and reduce it before you go. The <b>PAVE</b> checklist sorts hazards into four groups:</p>
