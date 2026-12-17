@@ -1433,3 +1433,8 @@ tr.comm-det td{background:var(--sky)}
 .scene .sc-card,.scene .sc-txt{color:#dfe7f1}.scene .sc-next{background:#fff;color:#0f1b2d;border-color:#fff}.scene .sc-next:hover{background:#e6eefa}
 .scene .sc-back:disabled{opacity:.35}
 .scene .sc-nav .sc-next{background:#fff!important;color:#0f1b2d!important;border-color:#fff!important}
+.sc-hud{position:absolute;left:10px;bottom:10px;max-width:70%;padding:6px 10px;border-radius:10px;background:rgba(12,22,38,.66);color:#fff;font-size:13px;line-height:1.35}
+.sc-hud .bad{color:#ff8a80;font-weight:800}.sc-hud .good{color:#8ef0a8;font-weight:800}
+.sc-over{position:absolute;right:10px;top:78px;width:46%;max-width:230px;padding:6px;border-radius:10px;background:rgba(12,22,38,.72)}.sc-over canvas{width:100%;height:auto;display:block}
+.sc-hint{bottom:auto;top:78px}
+.sc-over:not([hidden])~.sc-hint{display:none}

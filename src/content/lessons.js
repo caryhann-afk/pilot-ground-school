@@ -31,7 +31,7 @@ const BODY = {
 <h4>Bernoulli's principle: faster air, lower pressure</h4>
 <p>Daniel Bernoulli, an 18th-century Swiss scientist, showed that in a moving fluid, <b>as the speed goes up, the pressure goes down</b>. Air is a fluid. Its total energy stays the same, so when more of that energy goes into motion, less is left to press on the surfaces around it.</p>
 <p>The classic demonstration is a <b>venturi tube</b>: a tube that narrows in the middle. The same amount of air must get through the narrow throat as through the wide ends, so it speeds up in the throat, and the pressure there drops.</p>
-<div class="anim-slot" data-anim="venturi"></div>
+<div class="anim-slot" data-anim="venturi3d"></div>
 <p>A cambered wing works like half of a venturi. Air flowing over the curved upper surface speeds up, so the pressure above the wing drops below the pressure under it. That pressure difference, acting over the whole wing area, pushes the wing up. Most of a wing's lift comes from the <b>lower pressure on top</b>, not from extra pressure underneath.</p>
 <div class="fact"><b>A common myth:</b> you may hear that air over the top must "catch up" with air underneath because it has farther to go. That is not true. The air over the top actually reaches the trailing edge <b>before</b> the air underneath. The speed difference is real; the "equal time" explanation for it is not.</div>
 
@@ -50,14 +50,14 @@ const BODY = {
 </ul>
 <div class="fact"><b>What lift depends on:</b> angle of attack, airspeed, air density, and wing area. Lift changes with the <b>square of the airspeed</b>: double the speed and, at the same angle of attack, lift is four times as great. Thinner air (high altitude, high temperature, high humidity) makes less lift at the same indicated airspeed and angle of attack.</div>
 <p>As angle of attack increases, lift increases, up to the <b>critical angle of attack</b>. Beyond it, the air can no longer follow the upper surface smoothly, it separates, and lift drops sharply: the wing <b>stalls</b>. A wing can stall at any airspeed, any attitude, and any power setting, because a stall is about angle of attack. The only way to recover is to <b>reduce the angle of attack</b>.</p>
-<div class="anim-slot" data-anim="lift"></div>
+<div class="anim-slot" data-anim="lift3d"></div>
 
 <h3>Drag <span class="code">I.F.K3</span></h3>
 <p>Total drag is the sum of two kinds:</p>
 <ul><li><b>Parasite drag</b> comes from the airplane moving through the air: <b>form drag</b> (its shape), <b>interference drag</b> (where airflows meet, such as the wing root), and <b>skin friction drag</b> (the surface). It increases with the square of the airspeed.</li>
 <li><b>Induced drag</b> is the by-product of making lift. It is greatest at <b>low airspeed and high angle of attack</b>, and it decreases as airspeed increases. It is also what creates <b>wingtip vortices</b>.</li></ul>
 <p>Because one rises with speed and the other falls, total drag is lowest at one airspeed. That speed gives the <b>best lift-to-drag ratio</b> (L/D<sub>max</sub>), which is also where the airplane glides farthest. In your airplane it is close to the published best glide speed.</p>
-<div class="anim-slot" data-anim="drag"></div>
+<div class="anim-slot" data-anim="drag3d"></div>
 
 <h3>The three axes and the primary flight controls <span class="code">I.G.K1a</span></h3>
 <div class="anim-slot" data-anim="axes3d"></div>

@@ -1695,10 +1695,20 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
    extras.js: anims: { sectionIndex: name }. Each is always shown (not folded) and animates only while visible. */
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 const cssVar = (n, fb) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || fb;
+// A guided 3D scene from /scenes.js. If WebGL or the module can't load, fall back to the 2D graphic (when there is one).
+function scene3d(name, fallback) {
+  return { tag: 'Try it', html: () => '<div class="scene-host"><p class="muted" style="padding:16px">Loading the 3D view…</p></div>',
+    bind(el) {
+      const host = el.querySelector('.scene-host');
+      const flat = () => { if (fallback && ANIMS[fallback]) { host.innerHTML = ANIMS[fallback].html(); ANIMS[fallback].bind(host); } else host.innerHTML = '<p class="muted" style="padding:16px">The 3D view could not load. The text covers the same material.</p>'; };
+      let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch {}
+      if (!ok) return flat();
+      import('/scenes.js').then(m => m[name](host)).catch(flat);
+    } };
+}
 const ANIMS = {
   // Guided 3D scenes live in /scenes.js (three.js), loaded only when a lesson screen has one.
-  axes3d: { tag: 'Try it', html: () => '<div class="scene-host" data-scene="axes"><p class="muted" style="padding:16px">Loading the 3D view…</p></div>',
-    bind: el => import('/scenes.js').then(m => m.axes(el.querySelector('.scene-host'))).catch(() => { el.querySelector('.scene-host').innerHTML = '<p class="muted" style="padding:16px">The 3D view could not load. The text and table cover the same material.</p>'; }) },
+  axes3d: scene3d('axes'), lift3d: scene3d('lift', 'lift'), venturi3d: scene3d('venturi', 'venturi'), drag3d: scene3d('drag', 'drag'),
   // Drag curve: parasite drag ~ V², induced drag ~ 1/V². Total is lowest where they are equal (L/Dmax).
   // Teaching model scaled so L/Dmax falls at 70 kt; not data for any airplane.
   drag: {
