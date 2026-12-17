@@ -4,7 +4,14 @@ Animated, interactive graphics go inside a lesson's reading with
 `<div class="anim-slot" data-anim="name"></div>`. Each one is an entry in `ANIMS` in `public/app.js`.
 Every graphic is labeled as a simplified teaching model, and it animates only while it is on screen.
 
+## Style (from December 17)
+New graphics are **guided 3D scenes** (public/scenes.js, three.js in public/vendor): a caption at the top, a 3D view the student can drag to turn,
+and a dark card at the bottom with step dots, a short explanation, big tap buttons, and Back/Next. Each step plays its motion by itself first.
+All art is original (built from simple shapes); no third-party characters, screens, or text.
+Add one with an `ANIMS` entry in app.js that imports `/scenes.js`, then `<div class="anim-slot" data-anim="name"></div>` in the lesson.
+
 ## Built (Lesson 1)
+- `axes3d` (guided 3D scene): CG, roll/pitch/yaw with control surfaces, free play, and adverse yaw with and without rudder.
 - `venturi`: Bernoulli's principle in a venturi tube, with pressure gauges and a throat-width slider.
 - `lift`: airflow over an airfoil, showing the angle of attack, airspeed, lift compared with weight, and the stall.
 - `drag`: parasite, induced, and total drag curves with a moving airspeed marker (L/Dmax).
@@ -14,7 +21,6 @@ Priority: H = high, M = medium, L = low.
 
 | Lesson | Graphic | What it teaches | ACS | Priority |
 |---|---|---|---|---|
-| G1 | Axes and controls: 3D-style airplane rolls, pitches, and yaws as each control moves; adverse yaw shown when rolling without rudder | Primary controls, adverse yaw | I.G.K1a | H |
 | G1 | Flaps and trim: a flap lowers to show more lift and drag; a trim tab moves opposite the elevator | Secondary controls | I.G.K1b | M |
 | G1 | Wingtip vortices and ground effect: vortices roll off the tips and sink and drift with the wind; near the ground, downwash and vortices shrink | Wake turbulence, ground effect | I.F.K3 | M |
 | G2 | Four-stroke engine cycle: intake, compression, power, exhaust, with spark timing and dual magnetos | Powerplant | I.G.K1c | H |

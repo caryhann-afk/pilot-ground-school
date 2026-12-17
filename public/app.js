@@ -1696,6 +1696,9 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 const cssVar = (n, fb) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || fb;
 const ANIMS = {
+  // Guided 3D scenes live in /scenes.js (three.js), loaded only when a lesson screen has one.
+  axes3d: { tag: 'Try it', html: () => '<div class="scene-host" data-scene="axes"><p class="muted" style="padding:16px">Loading the 3D view…</p></div>',
+    bind: el => import('/scenes.js').then(m => m.axes(el.querySelector('.scene-host'))).catch(() => { el.querySelector('.scene-host').innerHTML = '<p class="muted" style="padding:16px">The 3D view could not load. The text and table cover the same material.</p>'; }) },
   // Drag curve: parasite drag ~ V², induced drag ~ 1/V². Total is lowest where they are equal (L/Dmax).
   // Teaching model scaled so L/Dmax falls at 70 kt; not data for any airplane.
   drag: {

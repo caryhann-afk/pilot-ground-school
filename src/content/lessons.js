@@ -60,13 +60,7 @@ const BODY = {
 <div class="anim-slot" data-anim="drag"></div>
 
 <h3>The three axes and the primary flight controls <span class="code">I.G.K1a</span></h3>
-<figure class="ldia"><svg viewBox="0 0 420 250" role="img" aria-label="The three axes of an airplane, all passing through the center of gravity: the longitudinal axis nose to tail, controlled by the ailerons for roll; the lateral axis wingtip to wingtip, controlled by the elevator for pitch; and the vertical axis, controlled by the rudder for yaw.">
-<g class="lf-plane top"><path d="M210 30 C 218 30, 222 50, 222 80 L 222 112 L 380 128 L 380 142 L 222 146 L 220 196 L 262 206 L 262 216 L 210 214 L 158 216 L 158 206 L 200 196 L 198 146 L 40 142 L 40 128 L 198 112 L 198 80 C 198 50, 202 30, 210 30 Z"/></g>
-<rect class="lf-ail" x="300" y="128" width="62" height="10"/><rect class="lf-ail" x="58" y="128" width="62" height="10"/><rect class="lf-elev" x="170" y="206" width="80" height="8"/>
-<line class="lf-axis a1" x1="210" y1="12" x2="210" y2="240"/><line class="lf-axis a2" x1="18" y1="134" x2="402" y2="134"/><circle class="lf-cg" cx="210" cy="134" r="7"/>
-<text x="228" y="24" class="lf-t1">Longitudinal axis:</text><text x="228" y="40" class="lf-t1">ROLL (ailerons)</text><text x="300" y="164" class="lf-t2">Lateral axis:</text><text x="300" y="180" class="lf-t2">PITCH (elevator)</text>
-<text x="14" y="40" class="lf-t3">Vertical axis (through the</text><text x="14" y="56" class="lf-t3">CG, out of the page):</text><text x="14" y="72" class="lf-t3">YAW (rudder)</text>
-</svg><figcaption>All three axes pass through the center of gravity (CG). Each primary flight control moves the airplane about one axis.</figcaption></figure>
+<div class="anim-slot" data-anim="axes3d"></div>
 <table><tr><th>Control</th><th>Moves the airplane</th><th>About the</th><th>Pilot input</th></tr>
 <tr><td><b>Ailerons</b></td><td>Roll (bank)</td><td>Longitudinal axis</td><td>Turn the yoke or move the stick left or right</td></tr>
 <tr><td><b>Elevator</b> (or stabilator)</td><td>Pitch (nose up or down)</td><td>Lateral axis</td><td>Pull back or push forward</td></tr>
